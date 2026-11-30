@@ -70,7 +70,8 @@ function Control({ field, name, required = field.required, value, onChange }: Co
       pattern={field.pattern}
       autoComplete={field.autoComplete}
       min={field.type === "number" ? 0 : undefined}
-      inputMode={field.name === "gpa" ? "decimal" : undefined}
+      inputMode={field.inputMode ?? (field.name === "gpa" ? "decimal" : undefined)}
+      maxLength={field.name === "driver_since" ? 4 : undefined}
     />
   );
 }
@@ -188,6 +189,7 @@ export function ApplicationForm({ jobs }: { jobs: JobOption[] }) {
     if (firstInvalid) {
       const el = firstInvalid as HTMLInputElement;
       if (el.name === "register_no" && el.value) return fail("Регистрийн дугаар 2 үсэг, 8 тооноос бүрдэнэ (жишээ нь АА00000000).", el);
+      if (el.name === "driver_since" && el.value) return fail("Жолооч болсон оноо 4 оронтой тоогоор бичнэ үү (жишээ нь 2015).", el);
       if (el.type === "checkbox") return fail("Баталгаажуулалтын хэсгийг зөвшөөрнө үү.", el);
       if (el.type === "file") return fail(`“${fieldLabel(el)}” файлыг хавсаргана уу.`, el);
       return fail(`“${fieldLabel(el)}” талбарыг зөв бөглөнө үү.`, el);
@@ -269,7 +271,7 @@ export function ApplicationForm({ jobs }: { jobs: JobOption[] }) {
         )}
         <div className={cn(grid, !item.title && key > 0 && "mt-5")}>
           {item.fields.map((field) => {
-            const required = field.required || (field.name === "driving_years" && isDriver);
+            const required = field.required || (field.name === "driver_since" && isDriver);
             return (
               <FieldBox key={field.name} field={field} required={required}>
                 {field.name === "position_1" ? (

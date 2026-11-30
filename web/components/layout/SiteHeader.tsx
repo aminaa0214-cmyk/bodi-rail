@@ -19,11 +19,26 @@ export function SiteHeader() {
   // Хуудас солигдоход гар утасны цэсийг хаана
   useEffect(() => setOpen(false), [pathname]);
 
+  // Доош гүйлгэхэд цэс дээрээ тогтож үлдэнэ. Хуудасны оройд хар хөх дэвсгэртэй,
+  // гүйлгэсний дараа дэвсгэр нь тунгалаг болж зөвхөн цагаан цэс хөвж харагдана.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 0);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <header className="bg-navy px-6 pt-6">
+    <header
+      className={cn(
+        "pointer-events-none sticky top-0 z-50 px-6 pt-6 transition-colors duration-200",
+        scrolled ? "bg-transparent" : "bg-navy",
+      )}
+    >
       <nav
         aria-label="Үндсэн цэс"
-        className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl bg-white py-3 pr-4 pl-6 shadow-[0_10px_30px_rgba(0,0,0,.25)]"
+        className="pointer-events-auto mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl bg-white py-3 pr-4 pl-6 shadow-[0_10px_30px_rgba(0,0,0,.25)]"
       >
         <Brand />
 

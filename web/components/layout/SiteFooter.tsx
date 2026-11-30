@@ -53,7 +53,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="relative h-[280px] overflow-hidden rounded-2xl bg-[#1b3358]">
+        <div className="relative h-[140px] w-full max-w-[640px] overflow-hidden rounded-2xl bg-[#1b3358]">
           <iframe
             src={contact.map.embed}
             title={contact.map.title}
