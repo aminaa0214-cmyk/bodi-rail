@@ -17,6 +17,7 @@ export type FieldDef = {
   placeholder?: string;
   hint?: string;
   pattern?: string;
+  inputMode?: "numeric" | "decimal";
   rows?: number;
   autoComplete?: string;
 };
@@ -203,7 +204,6 @@ export const applicationParts: PartDef[] = [
         title: "2.8 Компьютерийн мэдлэг",
         fields: [
           { name: "pc_excel", label: "MS Excel", type: "select", options: LEVELS },
-          { name: "pc_word", label: "MS Word", type: "select", options: LEVELS },
           { name: "pc_powerpoint", label: "MS PowerPoint", type: "select", options: LEVELS },
           { name: "pc_outlook", label: "MS Outlook", type: "select", options: LEVELS },
           { name: "pc_internet", label: "Интернэт орчин", type: "select", options: LEVELS },
@@ -219,8 +219,8 @@ export const applicationParts: PartDef[] = [
         kind: "group",
         group: {
           key: "job_official",
-          title: "3.1 Хөдөлмөрийн дэвтэр болон НДД-ээр баталгаажсан ажлын туршлага",
-          hint: "хамгийн сүүлд эрхэлсэн ажлаас эхлэн",
+          title: "3.1 Хөдөлмөрийн дэвтэр болон НДШ-ээр баталгаажсан ажлын туршлага",
+          hint: "хамгийн сүүлд эрхэлсэн ажлаас эхлэн бичнэ үү",
           addLabel: "Ажлын туршлага нэмэх",
           min: 1,
           fields: work,
@@ -230,7 +230,7 @@ export const applicationParts: PartDef[] = [
         kind: "group",
         group: {
           key: "job_other",
-          title: "3.2 Хөдөлмөрийн дэвтэр болон НДД-ээр баталгаажаагүй ажлын туршлага",
+          title: "3.2 Хөдөлмөрийн дэвтэр болон НДШ-ээр баталгаажаагүй ажлын туршлага",
           hint: "хувиараа хөдөлмөр эрхлэлт",
           addLabel: "Ажлын туршлага нэмэх",
           fields: work,
@@ -322,9 +322,9 @@ export const applicationParts: PartDef[] = [
       {
         kind: "choice",
         title: "6.4 Жолооны үнэмлэх",
-        choice: { name: "license_class", label: "Ангилал", kind: "checkbox", options: ["A", "B", "C", "D", "E", "M"] },
+        choice: { name: "license_class", label: "Жолооны үнэмлэхний ангилал", kind: "checkbox", options: ["A", "B", "C", "D", "E", "M"] },
       },
-      { kind: "fields", fields: [{ name: "driving_years", label: "Хэдэн жил автомашин жолоодож байгаа", type: "number" }] },
+      { kind: "fields", fields: [{ name: "driver_since", label: "Жолооч болсон он", placeholder: "Жишээ: 2015", pattern: "(19|20)[0-9]{2}", inputMode: "numeric" }] },
     ],
   },
   {

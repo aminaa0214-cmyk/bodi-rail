@@ -70,7 +70,7 @@ var MAX_FILE_MB = 5;
 
   // ---------- Жолоочийн албан тушаалд жолооны үнэмлэх заавал ----------
   var licenseReq = document.getElementById("license-req");
-  var drivingYears = document.getElementById("driving_years");
+  var driverSince = document.getElementById("driver_since");
   function isDriver() { return position.value === "Захиргааны жолооч"; }
 
   // Ачаа вагон хүлээлцэгч, тооцооны операторт иргэний үнэмлэх, ажил байдлын тодорхойлолт заавал
@@ -79,7 +79,7 @@ var MAX_FILE_MB = 5;
 
   position.addEventListener("change", function () {
     licenseReq.hidden = !isDriver();
-    drivingYears.required = isDriver();
+    driverSince.required = isDriver();
     form.querySelectorAll("[data-required-rail]").forEach(function (el) { el.required = isRailJob(); });
     form.querySelectorAll("[data-req-rail]").forEach(function (el) { el.hidden = !isRailJob(); });
   });
@@ -149,6 +149,8 @@ var MAX_FILE_MB = 5;
             message = el.validationMessage;
           } else if (el.name === "register_no" && el.value) {
             message = "Регистрийн дугаар 2 үсэг, 8 тооноос бүрдэнэ (жишээ нь АА00000000).";
+          } else if (el.name === "driver_since" && el.value) {
+            message = "Жолооч болсон оноо 4 оронтой тоогоор бичнэ үү (жишээ нь 2015).";
           } else if (el.type === "checkbox") {
             message = "Баталгаажуулалтын хэсгийг зөвшөөрнө үү.";
           } else {
