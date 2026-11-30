@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { removeSiteImages, requireAdmin, uploadSiteImage } from "@/lib/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -34,6 +34,24 @@ function images(fd: FormData, name: string) {
     const [width, height] = (sizes[i] ?? "").split("x").map(Number);
     return { file, width: width || 1200, height: height || 800 };
   });
+}
+
+/**
+ * Сайтад өөрчлөлтийг шууд гаргана. Зөвхөн tag-аар (updateTag) цэвэрлэхэд Vercel дээрх урьдчилан
+ * үүсгэсэн хуудас заримдаа CONTENT_REVALIDATE_SECONDS дуустал хуучнаараа үлддэг тул
+ * тухайн хүснэгтийг харуулдаг хуудсуудыг revalidatePath-аар мөн шууд цэвэрлэнэ.
+ */
+const PUBLIC_PAGES = {
+  news: ["/", "/medee/[slug]"],
+  jobs: ["/hunii-nuuts"],
+  offerings: ["/", "/uilchilgee", "/hudaldaa"],
+} as const;
+
+function publish(table: keyof typeof PUBLIC_PAGES) {
+  updateTag(table);
+  for (const path of PUBLIC_PAGES[table]) {
+    revalidatePath(path, path.includes("[") ? "page" : undefined);
+  }
 }
 
 function fail(err: unknown): AdminResult {
@@ -126,7 +144,7 @@ export async function saveNews(formData: FormData): Promise<AdminResult> {
     return fail(err);
   }
 
-  updateTag("news");
+  publish("news");
   redirect("/admin/news");
 }
 
@@ -138,7 +156,7 @@ export async function deleteNews(slug: string) {
     const gallery = (data.gallery ?? []) as NewsImage[];
     await removeSiteImages(supabase, [data.cover?.src, ...gallery.map((g) => g.src)]);
   }
-  updateTag("news");
+  publish("news");
   redirect("/admin/news");
 }
 
@@ -168,14 +186,14 @@ export async function saveJob(formData: FormData): Promise<AdminResult> {
     : await supabase.from("jobs").insert(row);
   if (error) return fail(error.message);
 
-  updateTag("jobs");
+  publish("jobs");
   redirect("/admin/jobs");
 }
 
 export async function deleteJob(id: number) {
   const { supabase } = await requireAdmin();
   await supabase.from("jobs").delete().eq("id", id);
-  updateTag("jobs");
+  publish("jobs");
   redirect("/admin/jobs");
 }
 
@@ -264,7 +282,7 @@ export async function saveOffering(formData: FormData): Promise<AdminResult> {
     return fail(err);
   }
 
-  updateTag("offerings");
+  publish("offerings");
   redirect("/admin/offerings");
 }
 
@@ -273,6 +291,6 @@ export async function deleteOffering(id: number) {
   const { data } = await supabase.from("offerings").select("image_src").eq("id", id).single();
   await supabase.from("offerings").delete().eq("id", id);
   await removeSiteImages(supabase, [data?.image_src]);
-  updateTag("offerings");
+  publish("offerings");
   redirect("/admin/offerings");
 }
