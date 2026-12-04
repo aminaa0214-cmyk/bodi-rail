@@ -2,8 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * /admin хуудсуудад Supabase-ийн нэвтрэлтийн session-ийг шинэчилж, нэвтрээгүй бол нэвтрэх хуудас руу шилжүүлнэ.
- * Энэ нь зөвхөн урьдчилсан шалгалт. Жинхэнэ эрхийн шалгалт нь lib/admin.ts (requireAdmin) болон RLS.
+ * /admin болон /dotood (ажилтны дотоод систем) хуудсуудад Supabase-ийн нэвтрэлтийн session-ийг шинэчилж,
+ * нэвтрээгүй бол тухайн хэсгийн нэвтрэх хуудас руу шилжүүлнэ.
+ * Энэ нь зөвхөн урьдчилсан шалгалт. Жинхэнэ эрхийн шалгалт нь lib/admin.ts (requireAdmin), lib/staff.ts (requireStaff) болон RLS.
  */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -23,11 +24,12 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  const isLogin = request.nextUrl.pathname === "/admin/login";
+  const area = request.nextUrl.pathname.startsWith("/dotood") ? "/dotood" : "/admin";
+  const isLogin = request.nextUrl.pathname === `${area}/login`;
 
   if (!data?.claims && !isLogin) {
     const url = request.nextUrl.clone();
-    url.pathname = "/admin/login";
+    url.pathname = `${area}/login`;
     url.search = "";
     return NextResponse.redirect(url);
   }
@@ -36,5 +38,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*"],
+  matcher: ["/admin", "/admin/:path*", "/dotood", "/dotood/:path*"],
 };

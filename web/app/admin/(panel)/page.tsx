@@ -6,12 +6,13 @@ export default async function AdminHomePage() {
   const count = async (table: string) => (await supabase.from(table).select("*", { count: "exact", head: true })).count ?? 0;
   const countNew = async (table: string) =>
     (await supabase.from(table).select("*", { count: "exact", head: true }).eq("status", "new")).count ?? 0;
-  const [news, jobs, offerings, newApplications, newInquiries] = await Promise.all([
+  const [news, jobs, offerings, newApplications, newInquiries, staff] = await Promise.all([
     count("news"),
     count("jobs"),
     count("offerings"),
     countNew("applications"),
     countNew("inquiries"),
+    count("staff"),
   ]);
 
   const cards = [
@@ -36,6 +37,13 @@ export default async function AdminHomePage() {
       title: "Хөдлөх бүрэлдэхүүн, карт",
       count: offerings,
       text: "Худалдах, түрээслүүлэх зүтгүүр, вагон болон нүүр хуудасны үйлчилгээний картууд",
+    },
+    {
+      href: "/admin/staff",
+      title: "Ажилтан",
+      count: staff,
+      unit: "ажилтан",
+      text: "Дотоод системд (ээлжийн амралт, худалдан авалт) нэвтрэх ажилтан, үүрэг томилох",
     },
   ];
 
