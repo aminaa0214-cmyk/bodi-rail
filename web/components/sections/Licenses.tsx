@@ -32,19 +32,18 @@ export function Licenses({ items }: { items: License[] }) {
               onClick={() => open(license)}
               onContextMenu={preventMenu}
               aria-label={`${license.title} — томоор харах`}
-              className="group relative block h-[230px] w-[163px] flex-[0_0_163px] cursor-zoom-in overflow-hidden border-r border-ph bg-soft p-0"
+              className="group relative block h-[115px] w-[82px] flex-[0_0_82px] cursor-zoom-in self-center overflow-hidden border-r border-ph bg-soft p-0"
             >
               <Image
                 src={license.image}
                 alt={license.alt}
                 {...LICENSE_IMAGE_SIZE}
-                sizes="163px"
+                sizes="82px"
                 draggable={false}
                 className="protected size-full object-cover object-top"
               />
-              <Watermark small />
-              <span className="absolute inset-x-2 bottom-2 z-[2] rounded-lg bg-navy px-2 py-1.5 text-center text-xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                Томоор харах
+              <span className="absolute inset-x-1 bottom-1 z-[2] rounded-md bg-navy px-1 py-1 text-center text-[10px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                Томруулах
               </span>
             </button>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 p-5">
