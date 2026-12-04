@@ -1,10 +1,11 @@
-import { cn } from "@/lib/cn";
-
 const WATERMARK_TEXT = "Зөвхөн танилцуулах зорилгоор · bodirail.mn";
 const line = `${WATERMARK_TEXT}      `.repeat(4);
 
-/** Зургийн дээгүүр ташуу давтагдсан усан тэмдэг. Эх элемент нь `relative overflow-hidden` байх ёстой. */
-export function Watermark({ small }: { small?: boolean }) {
+/**
+ * Зургийн дээгүүр ташуу давтагдсан, маш бүдэг усан тэмдэг (баримтыг уншихад саадгүй).
+ * Эх элемент нь `relative overflow-hidden` байх ёстой.
+ */
+export function Watermark() {
   return (
     <div
       aria-hidden="true"
@@ -13,10 +14,7 @@ export function Watermark({ small }: { small?: boolean }) {
       {Array.from({ length: 16 }, (_, i) => (
         <span
           key={i}
-          className={cn(
-            "text-center font-extrabold whitespace-nowrap uppercase tracking-[.08em] text-navy/17",
-            small ? "text-[8px]" : "text-[22px]",
-          )}
+          className="text-center text-[22px] font-extrabold whitespace-nowrap uppercase tracking-[.08em] text-navy/[.05]"
         >
           {line}
         </span>

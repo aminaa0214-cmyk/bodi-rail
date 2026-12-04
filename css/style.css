@@ -198,10 +198,10 @@ p { margin: 0; }
 .card__date { font-size: 13px; color: var(--muted); }
 
 /* ---------- Тусгай зөвшөөрөл ---------- */
-/* Карт: зүүн талд жижиг баримт (өмнөхөөс 2 дахин жижиг), баруун талд мэдээлэл */
+/* Карт: зүүн талд жижиг баримт (82×115), баруун талд мэдээлэл */
 .licenses { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 .license { border: 1px solid var(--ph); border-radius: var(--radius); overflow: hidden; display: flex; align-items: stretch; background: #fff; }
-.license__doc { position: relative; flex: 0 0 163px; display: block; width: 163px; height: 230px; padding: 0; border: 0; border-right: 1px solid var(--ph); background: var(--soft); overflow: hidden; cursor: zoom-in; }
+.license__doc { position: relative; flex: 0 0 82px; display: block; width: 82px; height: 115px; align-self: center; padding: 0; border: 0; border-right: 1px solid var(--ph); background: var(--soft); overflow: hidden; cursor: zoom-in; }
 .license__doc img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 
 /* Зөвхөн харах: хулганы баруун товч, чирж хадгалах, сонгохыг хаана */
@@ -215,10 +215,9 @@ p { margin: 0; }
 
 /* Усан тэмдэг (watermark): зургийн дээгүүр ташуу давтагдсан бичиг */
 .wm { position: absolute; inset: -60%; display: flex; flex-direction: column; justify-content: space-around; transform: rotate(-30deg); pointer-events: none; user-select: none; z-index: 1; }
-.wm span { white-space: nowrap; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: .08em; color: rgba(3, 21, 48, .17); text-transform: uppercase; }
-.license__doc .wm span { font-size: 8px; }
+.wm span { white-space: nowrap; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: .08em; color: rgba(3, 21, 48, .05); text-transform: uppercase; }
 .viewer__close { position: sticky; top: 8px; float: right; margin: 8px 8px -52px 0; z-index: 3; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--navy); color: #fff; font-size: 18px; cursor: pointer; }
-.license__doc::after { content: "Томоор харах"; position: absolute; left: 8px; right: 8px; bottom: 8px; text-align: center; background: var(--navy); color: #fff; font-size: 12px; font-weight: 600; padding: 6px 8px; border-radius: 8px; opacity: 0; transition: opacity .2s; z-index: 2; }
+.license__doc::after { content: "Томруулах"; position: absolute; left: 4px; right: 4px; bottom: 4px; text-align: center; background: var(--navy); color: #fff; font-size: 10px; font-weight: 600; padding: 4px; border-radius: 6px; opacity: 0; transition: opacity .2s; z-index: 2; }
 .license__doc:hover::after, .license__doc:focus-visible::after { opacity: 1; }
 .license__body { flex: 1; min-width: 0; padding: 20px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
 .license__body h3 { font-size: 17px; }

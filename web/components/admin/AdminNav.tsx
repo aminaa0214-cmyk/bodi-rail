@@ -10,6 +10,7 @@ const nav = [
   { href: "/admin/news", label: "Мэдээ" },
   { href: "/admin/jobs", label: "Ажлын зар" },
   { href: "/admin/offerings", label: "Хөдлөх бүрэлдэхүүн, карт" },
+  { href: "/admin/staff", label: "Ажилтан" },
 ];
 
 /** Админ цэс: одоо байгаа хэсэг (дэд хуудас, жишээ нь /admin/offerings/new ч мөн адил) тодорч харагдана. */
