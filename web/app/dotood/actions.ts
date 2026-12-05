@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { removeSiteImages, uploadSiteImage } from "@/lib/admin";
 import { requireStaff } from "@/lib/staff";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { LeaveSegment } from "@/lib/leave";
@@ -51,6 +52,64 @@ export async function changePassword(formData: FormData): Promise<StaffResult> {
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return fail(`Нууц үг солигдсонгүй: ${error.message}`);
   redirect("/dotood?password=changed");
+}
+
+// ---------- Миний мэдээлэл ----------
+
+/**
+ * Ажилтан өөрийн хувийн мэдээлэл, зургийг засна. Нэр, албан тушаал, үүрэг зэргийг зөвхөн админ засна.
+ * staff_profiles-ийн RLS болон set_my_photo функц нь зөвхөн өөрийн мөрийг өөрчлөхийг зөвшөөрдөг.
+ */
+export async function saveMyProfile(formData: FormData): Promise<StaffResult> {
+  const { supabase, me } = await requireStaff();
+
+  // register_no энд байхгүй: ажилтан өөрчилж чадахгүй
+  const fields = [
+    "phone",
+    "personal_email",
+    "address",
+    "emergency_name",
+    "emergency_relation",
+    "emergency_phone",
+    "bank_name",
+    "bank_account",
+  ] as const;
+  const row: Record<string, string | null> = {};
+  for (const f of fields) {
+    const v = optional(formData, f);
+    if (v && v.length > 300) return fail("Хэт урт утга оруулсан байна.");
+    row[f] = v;
+  }
+  if (row.personal_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.personal_email)) return fail("Хувийн и-мэйл буруу байна.");
+  const birth = optional(formData, "birth_date");
+  if (birth && !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return fail("Төрсөн огноо буруу байна.");
+
+  const { error } = await supabase
+    .from("staff_profiles")
+    .upsert({ user_id: me.user_id, ...row, birth_date: birth, updated_at: new Date().toISOString() });
+  if (error) return fail(`Хадгалж чадсангүй: ${error.message}`);
+
+  // Зураг: шинээр оруулсан бол өөрийн staff/<id>/ хавтсанд байршуулна, "хасах" гэвэл хоосолно
+  const photoFile = formData.get("photo_file");
+  const newPhoto = photoFile instanceof File && photoFile.size > 0 ? photoFile : null;
+  const removePhoto = formData.get("photo_remove") === "on";
+  if (newPhoto || removePhoto) {
+    let url: string | null = null;
+    try {
+      if (newPhoto) url = await uploadSiteImage(supabase, `staff/${me.user_id}`, newPhoto);
+    } catch (err) {
+      return fail(err instanceof Error ? err.message : "Зураг байршуулж чадсангүй.");
+    }
+    const { error: photoError } = await supabase.rpc("set_my_photo", { p_url: url });
+    if (photoError) {
+      if (url) await removeSiteImages(supabase, [url]);
+      return fail(`Зураг хадгалагдсангүй: ${photoError.message}`);
+    }
+    if (me.photo_url && me.photo_url !== url) await removeSiteImages(supabase, [me.photo_url]);
+  }
+
+  revalidatePath("/dotood", "layout");
+  redirect("/dotood/minii-medeelel?saved=1");
 }
 
 // ---------- Худалдан авалт ----------

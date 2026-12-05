@@ -68,6 +68,7 @@ Authentication → Sign In / Providers хэсэгт **Allow new users to sign up
 | `/dotood` | Нүүр: шинэ хүсэлт гаргах, миний шийдвэр хүлээж буй хүсэлтүүд |
 | `/dotood/hudaldan-avalt` | Худалдан авалт (ХА) ба оффисын хангамжийн (ОХ) хүсэлт |
 | `/dotood/amralt` | Ээлжийн амралт олгохыг хүссэн өргөдөл (дотоод журмын 3-р хавсралт) |
+| `/dotood/minii-medeelel` | Миний мэдээлэл: ажлын мэдээллийг харах, зураг, утас, хаяг, яаралтай үед холбогдох хүнийг өөрөө засах (толгой хэсгийн нэр дээр дарж орно) |
 | `/dotood/nuuts-ug` | Ажилтан нууц үгээ солих |
 | `/admin/staff` | Админ: ажилтан нэмэх, үүрэг томилох, идэвхгүй болгох, нууц үг шинэчлэх |
 
@@ -91,7 +92,8 @@ Authentication → Sign In / Providers хэсэгт **Allow new users to sign up
 
 | Хүснэгт | Юу |
 |---|---|
-| `staff` | Ажилтан, үүрэг. `is_active` = false бол нэвтэрч чадахгүй |
+| `staff` | Ажилтан, үүрэг. `is_active` = false бол нэвтэрч чадахгүй. `photo_url` нь Storage → `site-images/staff/` дахь зураг |
+| `staff_profiles` | Ажилтны өөрөө засдаг хувийн мэдээлэл. Зөвхөн тухайн ажилтан болон админ харна. SQL: `supabase/staff_profiles.sql` |
 | `leave_requests` | Ээлжийн амралтын өргөдөл |
 | `purchase_requests` | Худалдан авалтын хүсэлт. `items`, `quotes` нь JSON |
 | `purchase_events` | Худалдан авалтын хүсэлтийн түүх |

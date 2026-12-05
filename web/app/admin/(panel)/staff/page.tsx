@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminHeader, AdminList, AdminRow, Badge } from "@/components/admin/list";
+import { StaffAvatar } from "@/components/staff/Avatar";
 import { requireAdmin } from "@/lib/admin";
 import { ROLES, type Staff } from "@/lib/staff";
 
@@ -19,7 +20,12 @@ export default async function AdminStaffPage() {
         {staff.map((s) => (
           <AdminRow
             key={s.user_id}
-            title={<Link href={`/admin/staff/${s.user_id}`}>{s.full_name}</Link>}
+            title={
+              <span className="flex items-center gap-3">
+                <StaffAvatar name={s.full_name} src={s.photo_url} className="size-9 text-sm" />
+                <Link href={`/admin/staff/${s.user_id}`}>{s.full_name}</Link>
+              </span>
+            }
             meta={
               <>
                 <span>{[s.position, s.department, s.email].filter(Boolean).join(" · ")}</span>
