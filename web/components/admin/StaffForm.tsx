@@ -1,6 +1,6 @@
 import { saveStaff } from "@/app/admin/staff-actions";
 import { AdminForm } from "@/components/admin/AdminForm";
-import { Checkbox, Grid, Input, Panel } from "@/components/admin/fields";
+import { Checkbox, FileInput, Grid, Input, Panel } from "@/components/admin/fields";
 import { ROLES, ROLE_KEYS, type Staff } from "@/lib/staff";
 
 export function StaffForm({ staff, canSetPassword }: { staff?: Staff; canSetPassword: boolean }) {
@@ -38,6 +38,22 @@ export function StaffForm({ staff, canSetPassword }: { staff?: Staff; canSetPass
             }
           />
         </Grid>
+      </Panel>
+
+      <Panel title="Зураг">
+        <input type="hidden" name="photo_current" value={staff?.photo_url ?? ""} />
+        {staff?.photo_url && (
+          <div className="flex flex-col gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={staff.photo_url} alt="" className="size-28 rounded-full object-cover" />
+            <Checkbox label="Зургийг хасах" name="photo_remove" />
+          </div>
+        )}
+        <FileInput
+          label={staff?.photo_url ? "Зургийг солих" : "Зураг"}
+          name="photo_file"
+          hint="Дотоод системд нэрний өмнө дугуй хэлбэрээр харагдана. Нүүр төвд байрласан, дөрвөлжин зураг тохиромжтой."
+        />
       </Panel>
 
       <Panel title="Үүрэг">

@@ -20,9 +20,28 @@ export type Staff = {
   department: string | null;
   position: string | null;
   hired_on: string | null;
+  /** site-images bucket-ийн staff/ хавтас дахь зураг. Хоосон бол нэрний эхний үсгийг харуулна. */
+  photo_url?: string | null;
   roles: Role[];
   is_active: boolean;
   created_at: string;
+};
+
+/** Ажилтан өөрөө засдаг хувийн мэдээлэл (staff_profiles). Зөвхөн тухайн ажилтан болон админ харна. */
+export type StaffProfile = {
+  user_id: string;
+  phone: string | null;
+  personal_email: string | null;
+  birth_date: string | null;
+  address: string | null;
+  emergency_name: string | null;
+  emergency_relation: string | null;
+  emergency_phone: string | null;
+  /** Ажилтан өөрөө өөрчилж чадахгүй (staff_profiles_lock_register trigger) */
+  register_no: string | null;
+  bank_name: string | null;
+  bank_account: string | null;
+  updated_at: string;
 };
 
 /**

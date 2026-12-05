@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useTransition } from "react";
 import type { StaffResult } from "@/app/dotood/actions";
 import { cn } from "@/lib/cn";
+import { compressImage } from "@/lib/compress-image";
 
 const PendingContext = createContext<string | null>(null);
 
@@ -33,6 +34,12 @@ export function ActionForm({
     setPendingKey(submitter?.value || "submit");
     startTransition(async () => {
       try {
+        // Зургийг илгээхээс өмнө шахна (Server Action 4.5 MB-аас ихийг хүлээж авдаггүй)
+        for (const [key, value] of [...data.entries()]) {
+          if (value instanceof File && value.size > 0 && value.type.startsWith("image/")) {
+            data.set(key, await compressImage(value, 1200, 300 * 1024));
+          }
+        }
         const result = await action(data);
         if (result?.error) setError(result.error);
       } catch (err) {
