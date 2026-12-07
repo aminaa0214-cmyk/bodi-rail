@@ -1,0 +1,90 @@
+import { saveWorker } from "@/app/dotood/timesheet-actions";
+import { Checkbox, Grid, Input, Panel, Select } from "@/components/admin/fields";
+import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
+import { CHAINS, ENTRY_BY, GROUPS, SCHEDULES, chainKey, type Worker } from "@/lib/timesheet";
+
+/** Хүний нөөц: цаг бүртгэлийн ажилтны тохиргоо */
+export function WorkerForm({
+  worker,
+  registerNo,
+  instructors,
+  accounts,
+}: {
+  worker?: Worker;
+  registerNo?: string | null;
+  instructors: Worker[];
+  accounts: { user_id: string; full_name: string; email: string; linked: boolean }[];
+}) {
+  const chain = worker ? chainKey(worker.chain) : "office";
+  return (
+    <ActionForm action={saveWorker}>
+      <input type="hidden" name="id" value={worker?.id ?? ""} />
+      <Panel title="Ажилтан">
+        <Grid>
+          <Input label="Овог, нэр" name="full_name" required defaultValue={worker?.full_name} />
+          <Input label="Албан тушаал" name="position" defaultValue={worker?.position} />
+          <Input label="Регистрийн дугаар" name="register_no" defaultValue={registerNo} hint="Зөвхөн хүний нөөц харна. Excel экспортод ордог." />
+          <Input label="Эрэмбэ" name="sort_order" type="number" defaultValue={worker?.sort_order ?? 0} hint="Хүснэгтэд энэ дарааллаар харагдана" />
+        </Grid>
+      </Panel>
+
+      <Panel title="Цагийн загвар">
+        <Grid>
+          <Select label="Төрөл" name="grp" defaultValue={worker?.grp ?? "office"} options={Object.entries(GROUPS).map(([value, label]) => ({ value, label }))} />
+          <Select
+            label="Урьдчилан бөглөх"
+            name="schedule"
+            defaultValue={worker?.schedule ?? "weekdays"}
+            options={Object.entries(SCHEDULES).map(([value, label]) => ({ value, label }))}
+          />
+          <Input
+            label="Ростерын өөрийн огноо"
+            name="roster_anchor"
+            type="date"
+            defaultValue={worker?.roster_anchor}
+            hint="Багийнхаас өөр өдөр явдаг бол сайт руу ирэх нэг өдрийг бичнэ. Хоосон бол багийн (Сайт-A/Б) огноо."
+          />
+        </Grid>
+        <Checkbox label="Ирсэн, явсан цагийг бүртгэнэ" name="track_times" defaultChecked={worker?.track_times} hint="жолооч" />
+      </Panel>
+
+      <Panel title="Оруулах, батлах">
+        <Grid>
+          <Select label="Цаг оруулагч" name="entry_by" defaultValue={worker?.entry_by ?? "self"} options={Object.entries(ENTRY_BY).map(([value, label]) => ({ value, label }))} />
+          <Select
+            label="Хариуцсан зааварлагч"
+            name="instructor_id"
+            defaultValue={worker?.instructor_id ?? ""}
+            hint="Цаг оруулагч нь зааварлагч бол сонгоно"
+            options={[{ value: "", label: "—" }, ...instructors.filter((i) => i.id !== worker?.id).map((i) => ({ value: i.id, label: i.full_name }))]}
+          />
+          <Select
+            label="Батлах урсгал"
+            name="chain"
+            full
+            defaultValue={chain ? CHAINS[chain].chain.join(",") : worker?.chain.join(",")}
+            options={Object.values(CHAINS).map((c) => ({ value: c.chain.join(","), label: c.label }))}
+          />
+          <Select
+            label="Нэвтрэх бүртгэл"
+            name="user_id"
+            full
+            defaultValue={worker?.user_id ?? ""}
+            hint="Ажилтан өөрөө эсвэл зааварлагчаар цаг оруулах бол /dotood-ийн нэвтрэх бүртгэлтэй холбоно. Бүртгэлийг Админ → Ажилтан хэсэгт үүсгэнэ."
+            options={[
+              { value: "", label: "Холбоогүй (нэвтрэхгүй)" },
+              ...accounts
+                .filter((a) => !a.linked || a.user_id === worker?.user_id)
+                .map((a) => ({ value: a.user_id, label: `${a.full_name} (${a.email})` })),
+            ]}
+          />
+        </Grid>
+        <Checkbox label="Идэвхтэй" name="is_active" defaultChecked={worker?.is_active ?? true} hint="ажиллаагүй үед унтраавал хүснэгтэд гарахгүй" />
+      </Panel>
+
+      <div>
+        <SubmitButton>Хадгалах</SubmitButton>
+      </div>
+    </ActionForm>
+  );
+}

@@ -2,7 +2,7 @@ import { PurchaseCard } from "@/components/staff/cards";
 import { Empty, PageTitle, Tabs } from "@/components/staff/ui";
 import { buttonClass } from "@/components/ui/Button";
 import { control } from "@/components/forms/Field";
-import { PURCHASE_STATUSES, PURCHASE_TYPES, waitingOn, type PurchaseRow } from "@/lib/purchase";
+import { FLOW, PURCHASE_STATUSES, PURCHASE_TYPES, waitingOn, type PurchaseRow } from "@/lib/purchase";
 import { requireStaff, staffNames } from "@/lib/staff";
 import Link from "next/link";
 
@@ -11,7 +11,8 @@ type Props = { searchParams: Promise<{ tab?: string; status?: string; type?: str
 export default async function PurchaseListPage({ searchParams }: Props) {
   const sp = await searchParams;
   const { supabase, me, has } = await requireStaff();
-  const seesAll = has("senior") || has("procurement") || has("ceo");
+  // Хүний нөөц: оффисын хангамжийн хүсэлтүүдийг (RLS-ээр) харна
+  const seesAll = has("senior") || has("procurement") || has("ceo") || has("hr");
   const tab = sp.tab === "mine" || (sp.tab === "all" && seesAll) ? sp.tab : seesAll ? "todo" : "mine";
 
   const [{ data }, names] = await Promise.all([
@@ -44,9 +45,13 @@ export default async function PurchaseListPage({ searchParams }: Props) {
           + Шинэ хүсэлт
         </Link>
       </PageTitle>
-      <p className="-mt-3 text-sm text-muted">
-        Инженер хүсэлт гаргана → Ахлах инженер батална → Худалдан авалтын ажилтан нийлүүлэгч сонгоно → Гүйцэтгэх захирал батална → Захиалга → Хүлээн авна
-      </p>
+      <div className="-mt-3 flex flex-col gap-1 text-sm text-muted">
+        {Object.entries(FLOW).map(([type, f]) => (
+          <p key={type}>
+            <b className="text-navy">{PURCHASE_TYPES[type as keyof typeof FLOW].label}:</b> {f.summary}
+          </p>
+        ))}
+      </div>
 
       <Tabs items={tabs} />
 

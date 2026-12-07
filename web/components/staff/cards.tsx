@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { StatusPill } from "@/components/staff/ui";
 import { LEAVE_MODES, LEAVE_STATUSES, type LeaveRow } from "@/lib/leave";
-import { PURCHASE_STATUSES, PURCHASE_TYPES, URGENCY, money, selectedQuote, type PurchaseRow } from "@/lib/purchase";
+import { PURCHASE_TYPES, purchaseStatus, URGENCY, money, selectedQuote, type PurchaseRow } from "@/lib/purchase";
 import { fmtDate } from "@/lib/staff";
 
 const cardClass =
@@ -17,7 +17,7 @@ export function PurchaseCard({ row, who }: { row: PurchaseRow; who: string }) {
         <span className="rounded-full bg-soft px-2.5 py-0.5 font-semibold">{PURCHASE_TYPES[row.type].label}</span>
         {row.urgency !== "normal" && <b className="text-[#c62828]">{URGENCY[row.urgency]}</b>}
       </span>
-      <StatusPill {...PURCHASE_STATUSES[row.status]} />
+      <StatusPill {...purchaseStatus(row)} />
       <span className="col-span-full text-[17px] font-bold break-words">{row.title}</span>
       <span className="col-span-full text-sm text-muted">{items}</span>
       <span className="col-span-full text-sm text-muted tabular-nums">
