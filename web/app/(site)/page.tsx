@@ -59,8 +59,8 @@ export default async function HomePage() {
                   { value: "3 сая тн", label: "ТТ–ГС чиглэлд тээвэрлэсэн ачаа" },
                 ]}
               />
-              <ButtonLink href="#" variant="dark" className="self-start">
-                Дэлгэрэнгүй →
+              <ButtonLink href="/uil-ajillagaa" variant="dark" className="self-start">
+                Үйл ажиллагаатай танилцах →
               </ButtonLink>
             </SplitText>
           </Split>
@@ -127,7 +127,7 @@ export default async function HomePage() {
             align="center"
             pill="Хүчин чадал"
             title="Манай хөдлөх бүрэлдэхүүн"
-            description="Слайд бүрт нэг төрөл: ТЭ33АС зүтгүүр, тавцант вагон, хагас вагон, Калмар чингэлэг өргөгч, салбар зам, сэлбэгийн агуулах"
+            description="Гол замын зүтгүүр, тавцант болон хагас вагон, чингэлэг өргөгч, салбар зам, сэлбэгийн агуулах"
           />
         </Container>
         <FleetCarousel slides={fleet} />
@@ -168,9 +168,9 @@ export default async function HomePage() {
             }}
           />
           <PromoCard
-            title="Үнийн санал авах"
-            text="Худалдаа, түрээс, үйлчилгээний талаар хүсэлтээ илгээгээрэй."
-            cta={{ label: "Хүсэлт илгээх", href: "/uilchilgee#request" }}
+            title="Хүсэлт илгээх"
+            text="Худалдан авах, түрээслэх, ачаа тээвэрлүүлэх болон бусад үйлчилгээний хүсэлтээ илгээгээрэй."
+            cta={{ label: "Хүсэлт илгээх", href: "/uil-ajillagaa#request" }}
             image={{
               src: "/images/uniin-sanal.jpg",
               alt: "Харилцагчтай гар барьж буй Бодь Рэйлийн ажилтан",
@@ -186,7 +186,7 @@ export default async function HomePage() {
       <Section id="news" tone="soft">
         <Container>
           <SectionHead pill="Мэдээ" title="Онцлох мэдээ" action={
-              <LinkArrow href="#" className="self-auto">
+              <LinkArrow href="/medee" className="self-auto">
                 Бүгдийг үзэх
               </LinkArrow>
             } />

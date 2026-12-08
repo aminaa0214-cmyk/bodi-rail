@@ -38,7 +38,7 @@ export function StepList({ items }: { items: Step[] }) {
         <li key={step.title} className="flex items-start gap-3.5">
           <StepNumber n={i + 1} small />
           <div>
-            <strong className="block text-[15px]">{step.title}</strong>
+            <strong className="block text-[14px]">{step.title}</strong>
             <span className="text-sm text-muted">{step.text}</span>
           </div>
         </li>

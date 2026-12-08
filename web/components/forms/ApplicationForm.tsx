@@ -28,7 +28,7 @@ export const APPLY_EVENT = "bodi:apply";
 const invalid = "aria-[invalid=true]:border-[#c62828] aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-[#c62828]/20";
 const grid = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-x-5 gap-y-4";
 const tightGrid = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-x-4 gap-y-3";
-const subTitle = "mt-7 mb-3 text-[15px] font-bold text-navy";
+const subTitle = "mt-7 mb-3 text-[14px] font-bold text-navy";
 
 function Req() {
   return <span className="text-[#c62828]"> *</span>;
@@ -120,7 +120,7 @@ function RepeatGroup({ group, resetKey }: { group: GroupDef; resetKey: number })
             <button
               type="button"
               onClick={() => setRows((r) => r.filter((x) => x !== id))}
-              className="mt-3 min-h-9 rounded-lg border border-line bg-white px-3 text-[13px] font-semibold text-[#c62828]"
+              className="mt-3 min-h-9 rounded-lg border border-line bg-white px-3 text-[12px] font-semibold text-[#c62828]"
             >
               Устгах
             </button>
@@ -249,7 +249,7 @@ export function ApplicationForm({ jobs }: { jobs: JobOption[] }) {
             </legend>
           )}
           <div className="text-sm font-semibold">{item.choice.label}</div>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-[15px]">
+          <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-[14px]">
             {item.choice.options.map((option) => (
               <label key={option} className="inline-flex min-h-11 cursor-pointer items-center gap-2">
                 <input type={item.choice.kind} name={item.choice.name} value={option} className="size-[18px] accent-blue" />
@@ -391,7 +391,7 @@ export function ApplicationForm({ jobs }: { jobs: JobOption[] }) {
         <legend className="float-left mb-1 w-full border-b border-ph pb-5 text-xl font-extrabold text-navy">Баталгаажуулалт</legend>
         <div className="clear-both flex flex-col gap-4 pt-4">
           {Object.entries(CONSENT_FIELDS).map(([name, text]) => (
-            <label key={name} className="flex cursor-pointer items-start gap-3 text-[15px] leading-[1.6]">
+            <label key={name} className="flex cursor-pointer items-start gap-3 text-[14px] leading-[1.6]">
               <input type="checkbox" name={name} required className={cn("mt-1 size-5 flex-none accent-blue", invalid)} />
               <span>
                 {text}
@@ -415,7 +415,7 @@ export function ApplicationForm({ jobs }: { jobs: JobOption[] }) {
           role="status"
           aria-live="polite"
           className={cn(
-            "min-w-0 flex-[1_1_320px] text-[15px] font-semibold",
+            "min-w-0 flex-[1_1_320px] text-[14px] font-semibold",
             result.status === "success" && "text-[#1b7a3e]",
             result.status === "error" && "text-[#c62828]",
           )}

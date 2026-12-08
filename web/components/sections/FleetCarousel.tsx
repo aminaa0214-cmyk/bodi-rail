@@ -55,7 +55,7 @@ export function FleetCarousel({ slides }: { slides: FleetSlide[] }) {
             <div className="pointer-events-none absolute inset-0 z-[1]" style={{ backgroundImage: SLIDE_SHADE }} />
             <span className="relative z-[2] text-sm font-semibold text-white">{slide.tag}</span>
             <div className="relative z-[2] flex flex-col gap-4">
-              <h3 className="text-[28px] font-extrabold text-white md:text-4xl">{slide.title}</h3>
+              <h3 className="text-[26px] font-extrabold text-white md:text-4xl">{slide.title}</h3>
               <div className="flex flex-wrap gap-3">
                 <ButtonLink href={slide.rentHref}>Түрээслэх</ButtonLink>
                 <ButtonLink href={slide.moreHref} variant="white">

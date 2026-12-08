@@ -34,7 +34,7 @@ export function SplitText({ pill, title, className, children }: SplitTextProps) 
       )}
     >
       {pill && <Pill>{pill}</Pill>}
-      <h2 className="text-[30px] font-extrabold md:text-4xl">{title}</h2>
+      <h2 className="text-[28px] font-extrabold md:text-4xl">{title}</h2>
       {children}
     </div>
   );

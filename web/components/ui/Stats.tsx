@@ -15,7 +15,7 @@ export function Stats({ items, size = "lg", className }: { items: StatItem[]; si
           <div
             className={cn(
               "font-extrabold text-blue",
-              item.small ? "text-[22px]" : size === "md" ? "text-[28px]" : "text-[34px]",
+              item.small ? "text-[20px]" : size === "md" ? "text-[26px]" : "text-[32px]",
             )}
           >
             {item.value}

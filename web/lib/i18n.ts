@@ -1,12 +1,12 @@
 /**
  * Хэлний тохиргоо.
  *
- * Одоохондоо зөвхөн монгол хэл (`mn`) идэвхтэй, URL-д угтвар байхгүй (/hudaldaa).
+ * Одоохондоо зөвхөн монгол хэл (`mn`) идэвхтэй, URL-д угтвар байхгүй (/uil-ajillagaa).
  * Англи хувилбар нэмэхдээ:
  *   1. `locales`-д "en" нэмнэ.
  *   2. `content/` доторх өгөгдлийг хэлээр нь салгана (content/mn, content/en).
  *   3. next-intl-ийг `localePrefix: "as-needed"` тохиргоотой суулгавал
- *      монгол хуудсууд /hudaldaa хэвээр, англи нь /en/hudaldaa болно.
+ *      монгол хуудсууд /uil-ajillagaa хэвээр, англи нь /en/uil-ajillagaa болно.
  */
 export const locales = ["mn"] as const;
 export type Locale = (typeof locales)[number];

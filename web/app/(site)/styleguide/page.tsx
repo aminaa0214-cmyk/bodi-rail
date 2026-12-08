@@ -77,28 +77,28 @@ const typeScale = [
   },
   {
     name: "H2 · Хэсгийн гарчиг",
-    className: "text-[30px] font-extrabold md:text-[40px]",
+    className: "text-[28px] font-extrabold md:text-[38px]",
     spec: "30 / 40px · 800",
     sample: "Хөдлөх бүрэлдэхүүний түрээс",
   },
   { name: "H3 · Картын гарчиг", className: "text-2xl font-bold", spec: "24px · 700", sample: "Evolution ТЭ33АС зүтгүүр" },
-  { name: "H3 · Жижиг карт", className: "text-[19px] font-bold", spec: "19px · 700", sample: "Тавцант вагон" },
+  { name: "H3 · Жижиг карт", className: "text-[17px] font-bold", spec: "19px · 700", sample: "Тавцант вагон" },
   {
     name: "Lead · Удиртгал",
-    className: "max-w-[640px] text-[17px] text-muted",
+    className: "max-w-[640px] text-[16px] text-muted",
     spec: "17px · 400 · muted",
     sample: "Төмөр замын ачаа тээвэр, хөдлөх бүрэлдэхүүний нийлүүлэлт, түрээс, засвар үйлчилгээ.",
   },
   {
     name: "Body · Үндсэн текст",
-    className: "text-[15px] leading-[1.6]",
+    className: "text-[14px] leading-[1.6]",
     spec: "15px · 400 · 1.6",
     sample: "“МТЗ” ТӨХК болон “МТЛ” ХХК-тай хамтран зүтгүүр түрээслүүлж, тээврийн үйл ажиллагаа эрхэлдэг.",
   },
   { name: "Small · Жижиг текст", className: "text-sm text-muted", spec: "14px · 400 · muted", sample: "ТТ–ГС чиглэл, 2023–2024" },
   {
     name: "Overline · Шошго",
-    className: "text-[13px] font-bold uppercase tracking-[.08em] text-blue-dark",
+    className: "text-[12px] font-bold uppercase tracking-[.08em] text-blue-dark",
     spec: "13px · 700 · том үсэг · 0.08em",
     sample: "1. Маршрут",
   },
@@ -142,7 +142,7 @@ const toc = [
 
 /** Компонентийн нэр, жишээ код */
 function Code({ children }: { children: React.ReactNode }) {
-  return <code className="rounded-md bg-soft px-1.5 py-0.5 font-mono text-[13px] text-navy">{children}</code>;
+  return <code className="rounded-md bg-soft px-1.5 py-0.5 font-mono text-[12px] text-navy">{children}</code>;
 }
 
 /** Нэг хэсгийн гарчиг + агуулга */
@@ -242,7 +242,7 @@ export default function StyleguidePage() {
         <div className="flex flex-col gap-12">
           {colorGroups.map((group) => (
             <div key={group.title} className="flex flex-col gap-5">
-              <h3 className="text-[13px] font-bold uppercase tracking-[.08em] text-blue-dark">{group.title}</h3>
+              <h3 className="text-[12px] font-bold uppercase tracking-[.08em] text-blue-dark">{group.title}</h3>
               <AutoGrid min={220} className="gap-5">
                 {group.colors.map((color) => (
                   <div key={color.token} className="flex flex-col overflow-hidden rounded-card border border-ph">
@@ -257,7 +257,7 @@ export default function StyleguidePage() {
                     </div>
                     <div className="flex flex-col gap-1 p-4">
                       <div className="font-bold">{color.token}</div>
-                      <div className="font-mono text-[13px] text-blue-dark">{color.swatch}</div>
+                      <div className="font-mono text-[12px] text-blue-dark">{color.swatch}</div>
                       <div className="pt-1 text-sm text-muted">{color.use}</div>
                     </div>
                   </div>
@@ -282,7 +282,7 @@ export default function StyleguidePage() {
         }
       >
         <div className="mb-12 flex flex-col gap-6 rounded-card bg-white p-7 md:p-10">
-          <div className="text-[64px] leading-none font-extrabold md:text-[96px]">Аа Өө Үү</div>
+          <div className="text-[60px] leading-none font-extrabold md:text-[88px]">Аа Өө Үү</div>
           <div className="text-lg break-words text-muted">
             А Б В Г Д Е Ё Ж З И Й К Л М Н О Ө П Р С Т У Ү Ф Х Ц Ч Ш Щ Ъ Ы Ь Э Ю Я
             <br />
@@ -293,7 +293,7 @@ export default function StyleguidePage() {
           <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4 border-t border-ph pt-6">
             {weights.map((weight) => (
               <div key={weight.value} className="flex flex-col gap-1">
-                <span className={cn("text-[28px]", weight.className)}>Бодь Рэйл</span>
+                <span className={cn("text-[26px]", weight.className)}>Бодь Рэйл</span>
                 <span className="text-sm text-muted">
                   {weight.value} · {weight.label}
                 </span>
@@ -501,12 +501,12 @@ export default function StyleguidePage() {
       <Block id="layout" pill="08" title="Хэмжээ, зай" tone="soft">
         <div className="grid gap-6 md:grid-cols-2">
           <div className="flex flex-col gap-4 rounded-card bg-white p-7">
-            <h3 className="text-[13px] font-bold uppercase tracking-[.08em] text-blue-dark">Булангийн радиус</h3>
+            <h3 className="text-[12px] font-bold uppercase tracking-[.08em] text-blue-dark">Булангийн радиус</h3>
             {radii.map((r) => (
               <div key={r.name} className="flex items-center gap-4">
                 <div className={cn("size-14 flex-none border-2 border-blue bg-sky", r.className)} />
                 <div className="flex flex-col">
-                  <span className="font-mono text-[13px] font-semibold">{r.name}</span>
+                  <span className="font-mono text-[12px] font-semibold">{r.name}</span>
                   <span className="text-sm text-muted">
                     {r.value} · {r.use}
                   </span>
@@ -515,7 +515,7 @@ export default function StyleguidePage() {
             ))}
           </div>
           <div className="flex flex-col gap-4 rounded-card bg-white p-7">
-            <h3 className="text-[13px] font-bold uppercase tracking-[.08em] text-blue-dark">Layout</h3>
+            <h3 className="text-[12px] font-bold uppercase tracking-[.08em] text-blue-dark">Layout</h3>
             {layoutTokens.map((t) => (
               <div key={t.name} className="flex flex-col gap-0.5 border-b border-ph pb-3 last:border-0">
                 <div className="flex justify-between gap-4">

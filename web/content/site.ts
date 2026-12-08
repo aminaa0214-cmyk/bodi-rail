@@ -32,32 +32,12 @@ export type NavItem = {
   activePrefix?: string;
 };
 
+/** Толгой цэс. Footer-ийн "Цэс" багана ч эндээс уншина. */
 export const mainNav: NavItem[] = [
   { label: "Бидний тухай", href: "/#about" },
-  { label: "Худалдаа", href: "/hudaldaa", activePrefix: "/hudaldaa" },
-  { label: "Үйлчилгээ", href: "/uilchilgee", activePrefix: "/uilchilgee" },
-  { label: "Мэдээ", href: "/#news", activePrefix: "/medee" },
+  { label: "Үйл ажиллагаа", href: "/uil-ajillagaa", activePrefix: "/uil-ajillagaa" },
+  { label: "Мэдээ", href: "/medee", activePrefix: "/medee" },
   { label: "Хүний нөөц", href: "/hunii-nuuts", activePrefix: "/hunii-nuuts" },
-];
-
-export const footerNav: { title: string; links: NavItem[] }[] = [
-  {
-    title: "Цэс",
-    links: [
-      { label: "Бидний тухай", href: "/#about" },
-      { label: "Худалдаа", href: "/hudaldaa" },
-      { label: "Үйлчилгээ", href: "/uilchilgee" },
-      { label: "Мэдээ", href: "/#news" },
-    ],
-  },
-  {
-    title: "Хүний нөөц",
-    links: [
-      { label: "Нээлттэй ажлын байр", href: "/hunii-nuuts#jobs" },
-      { label: "Анкет илгээх", href: "/hunii-nuuts#apply" },
-      { label: "Бодь Групп", href: "https://www.bodigroup.mn/" },
-    ],
-  },
 ];
 
 export const social = [

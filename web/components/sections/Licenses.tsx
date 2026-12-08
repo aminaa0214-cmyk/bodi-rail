@@ -47,8 +47,8 @@ export function Licenses({ items }: { items: License[] }) {
               </span>
             </button>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 p-5">
-              <h3 className="text-[17px] font-bold">{license.title}</h3>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-[13px]">
+              <h3 className="text-[16px] font-bold">{license.title}</h3>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-[12px]">
                 <dt className="text-muted">Олгосон</dt>
                 <dd className="font-semibold">{license.issuer}</dd>
                 <dt className="text-muted">Дугаар</dt>

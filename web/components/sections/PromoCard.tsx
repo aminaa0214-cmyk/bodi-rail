@@ -13,7 +13,7 @@ export function PromoCard({ title, text, cta, image }: PromoCardProps) {
   return (
     <div className="flex flex-wrap overflow-hidden rounded-2xl bg-soft">
       <div className="flex flex-[1_1_260px] flex-col gap-3 p-10">
-        <h3 className="text-[28px] font-bold">{title}</h3>
+        <h3 className="text-[26px] font-bold">{title}</h3>
         <p className="text-base leading-[1.6] text-muted">{text}</p>
         <ButtonLink href={cta.href} variant="white" size="sm" className="mt-2 self-start">
           {cta.label}

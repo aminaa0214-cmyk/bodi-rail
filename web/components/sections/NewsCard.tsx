@@ -22,10 +22,10 @@ export function NewsCard({ article }: { article: NewsArticle }) {
         </Link>
       }
     >
-      <time className="text-[13px] text-muted" dateTime={article.date.replaceAll(".", "-")}>
+      <time className="text-[12px] text-muted" dateTime={article.date.replaceAll(".", "-")}>
         {article.date}
       </time>
-      <CardTitle className="text-[19px]">{article.title}</CardTitle>
+      <CardTitle className="text-[17px]">{article.title}</CardTitle>
       <CardText>
         <p>{article.excerpt}</p>
       </CardText>

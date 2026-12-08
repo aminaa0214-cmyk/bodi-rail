@@ -36,12 +36,12 @@ export default async function NewsArticlePage({ params }: Props) {
       <PageHero
         title={article.title}
         normalCase
-        breadcrumb={[{ label: "Мэдээ", href: "/#news" }]}
+        breadcrumb={[{ label: "Мэдээ", href: "/medee" }]}
         description={<time dateTime={article.date.replaceAll(".", "-")}>{article.date}</time>}
       />
 
       <Section as="article" padding="pt-[72px] pb-24">
-        <Container className="flex max-w-[860px] flex-col gap-5 [&>p]:text-[17px] [&>p]:leading-[1.8] [&>p]:text-[#22324a]">
+        <Container className="flex max-w-[860px] flex-col gap-5 [&>p]:text-[16px] [&>p]:leading-[1.8] [&>p]:text-[#22324a]">
           <Image
             src={article.cover.src}
             alt={article.cover.alt}
@@ -65,7 +65,7 @@ export default async function NewsArticlePage({ params }: Props) {
           {article.stats && <Stats items={article.stats} className="my-2" />}
           {article.gallery && <Gallery images={article.gallery} />}
 
-          <LinkArrow href="/#news">Бүх мэдээ рүү буцах</LinkArrow>
+          <LinkArrow href="/medee">Бүх мэдээ рүү буцах</LinkArrow>
         </Container>
       </Section>
     </>

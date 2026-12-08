@@ -14,7 +14,7 @@ export function Watermark() {
       {Array.from({ length: 16 }, (_, i) => (
         <span
           key={i}
-          className="text-center text-[22px] font-extrabold whitespace-nowrap uppercase tracking-[.08em] text-navy/[.05]"
+          className="text-center text-[20px] font-extrabold whitespace-nowrap uppercase tracking-[.08em] text-navy/[.05]"
         >
           {line}
         </span>
