@@ -1,3 +1,4 @@
+import { portalLinkPath, portalUrl } from "@/lib/areas";
 import type { NextRequest } from "next/server";
 import { Resend } from "resend";
 import { site } from "@/content/site";
@@ -65,7 +66,8 @@ export async function GET(request: NextRequest) {
   };
 
   const notes: Note[] = [];
-  const link = (p: string) => `/dotood/tsag?p=${p}`;
+  // Порталын доторх зам. Харуулахдаа portalLink()-ээр бүтэн хаяг болгоно.
+  const link = (p: string) => `/tsag?p=${p}`;
 
   // 1. Эцсийн хугацааны өмнөх өдөр
   if (today === addDays(periodEnd(current), -1)) {
@@ -145,9 +147,9 @@ export async function GET(request: NextRequest) {
       const to = people.find((p) => p.user_id === user_id)?.email;
       if (!to) continue;
       const text = [
-        ...list.map((n) => `${n.title}\n${n.body ?? ""}\n${site.url}${n.link ?? "/dotood/tsag"}`),
+        ...list.map((n) => `${n.title}\n${n.body ?? ""}\n${portalUrl(portalLinkPath(n.link ?? "/tsag"), site.url)}`),
         "",
-        "Энэ бол Бодь Рэйлийн дотоод системийн автомат мэдэгдэл.",
+        "Энэ бол Бодь Рэйлийн порталын автомат мэдэгдэл.",
       ].join("\n\n");
       const { error: mailError } = await resend.emails.send({
         from: process.env.CONTACT_FROM_EMAIL || "Бодь Рэйл <onboarding@resend.dev>",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { saveQuotes } from "@/app/dotood/actions";
+import { saveQuotes } from "@/app/portal/actions";
 import { control } from "@/components/forms/Field";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { cn } from "@/lib/cn";

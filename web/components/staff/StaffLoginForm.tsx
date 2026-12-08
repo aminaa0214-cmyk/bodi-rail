@@ -1,6 +1,6 @@
 "use client";
 
-import { signInStaff } from "@/app/dotood/actions";
+import { signInStaff } from "@/app/portal/actions";
 import { Input } from "@/components/admin/fields";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 

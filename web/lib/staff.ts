@@ -1,4 +1,6 @@
+import { portal } from "@/lib/areas";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -10,6 +12,7 @@ export const ROLES = {
   hr: "Хүний нөөц",
   repair_engineer: "Зүтгүүрийн засварын инженер",
   transport_engineer: "Тээвэр зохион байгуулалтын инженер",
+  wagon_engineer: "Вагоны инженер",
 } as const;
 
 export type Role = keyof typeof ROLES;
@@ -48,18 +51,29 @@ export type StaffProfile = {
 
 /**
  * Нэвтэрсэн, staff хүснэгтэд идэвхтэй бүртгэлтэй ажилтныг шалгана.
- * Үгүй бол /dotood/login руу шилжүүлнэ. Өгөгдлийн сангийн бүх бичилтийг RLS болон функцууд дахин шалгадаг.
+ * Үгүй бол порталын нэвтрэх хуудас руу шилжүүлнэ. Өгөгдлийн сангийн бүх бичилтийг RLS болон функцууд дахин шалгадаг.
+ * Нэг хүсэлтийн дотор (layout + хуудас) нэг л удаа уншина.
  */
-export async function requireStaff() {
+export const requireStaff = cache(async () => {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) redirect("/dotood/login");
+  if (!data?.claims) redirect(portal("/login"));
 
   const { data: me } = await supabase.from("staff").select("*").eq("user_id", data.claims.sub).maybeSingle<Staff>();
-  if (!me || !me.is_active) redirect("/dotood/login?error=forbidden");
+  if (!me || !me.is_active) redirect(portal("/login?error=forbidden"));
 
   const has = (role: Role) => me.roles.includes(role);
   return { supabase, me, has };
+});
+
+/** "Овог Нэр" → "Нэр" (мэндчилгээнд) */
+export const firstName = (fullName: string) => fullName.trim().split(/\s+/).at(-1) ?? fullName;
+
+/** Хүний нөөцийн хуудсууд (ажилтны бүртгэл, анкет). Эрхгүй бол порталын нүүр рүү. */
+export async function requireHr() {
+  const ctx = await requireStaff();
+  if (!ctx.has("hr")) redirect(portal());
+  return ctx;
 }
 
 /** user_id → нэр. Түүх, жагсаалтад хэн гэдгийг харуулахад. */

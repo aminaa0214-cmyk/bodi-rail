@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { SiteHeader } from "@/components/layout/SiteHeader";
-import { SiteFooter } from "@/components/layout/SiteFooter";
 import { site } from "@/content/site";
 import { defaultLocale } from "@/lib/i18n";
 import "./globals.css";
@@ -21,14 +19,14 @@ export const metadata: Metadata = {
   openGraph: { siteName: site.name, locale: "mn_MN", type: "website" },
 };
 
+/**
+ * Бүх хэсгийн нийтлэг бүрхүүл (html, фонт). Харагдац нь хэсэг бүрийн өөрийн layout-д:
+ * app/(site) — нийтийн сайт, app/portal — Портал, app/admin — Вэб админ.
+ */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang={defaultLocale} className={inter.variable}>
-      <body className="font-sans">
-        <SiteHeader />
-        <main>{children}</main>
-        <SiteFooter />
-      </body>
+      <body className="font-sans">{children}</body>
     </html>
   );
 }

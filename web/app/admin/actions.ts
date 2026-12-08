@@ -1,8 +1,10 @@
 "use server";
 
+import { admin } from "@/lib/areas";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { removeSiteImages, requireAdmin, uploadSiteImage } from "@/lib/admin";
+import { emailInquiryHandlers } from "@/lib/inquiry-handlers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AdminResult = { error: string } | undefined;
@@ -69,13 +71,13 @@ export async function signIn(formData: FormData): Promise<AdminResult> {
     password: String(formData.get("password") ?? ""),
   });
   if (error) return { error: "И-мэйл эсвэл нууц үг буруу байна." };
-  redirect("/admin");
+  redirect(admin());
 }
 
 export async function signOut() {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
-  redirect("/admin/login");
+  redirect(admin("/login"));
 }
 
 // ---------- Мэдээ ----------
@@ -145,7 +147,7 @@ export async function saveNews(formData: FormData): Promise<AdminResult> {
   }
 
   publish("news");
-  redirect("/admin/news");
+  redirect(admin("/news"));
 }
 
 export async function deleteNews(slug: string) {
@@ -157,7 +159,7 @@ export async function deleteNews(slug: string) {
     await removeSiteImages(supabase, [data.cover?.src, ...gallery.map((g) => g.src)]);
   }
   publish("news");
-  redirect("/admin/news");
+  redirect(admin("/news"));
 }
 
 // ---------- Ажлын зар ----------
@@ -187,57 +189,46 @@ export async function saveJob(formData: FormData): Promise<AdminResult> {
   if (error) return fail(error.message);
 
   publish("jobs");
-  redirect("/admin/jobs");
+  redirect(admin("/jobs"));
 }
 
 export async function deleteJob(id: number) {
   const { supabase } = await requireAdmin();
   await supabase.from("jobs").delete().eq("id", id);
   publish("jobs");
-  redirect("/admin/jobs");
-}
-
-// ---------- Ирсэн анкет ----------
-
-export async function updateApplication(formData: FormData): Promise<AdminResult> {
-  const { supabase } = await requireAdmin();
-  const id = str(formData, "id");
-  const status = str(formData, "status");
-  if (!["new", "reviewed", "rejected", "hired"].includes(status)) return { error: "Төлөвийг сонгоно уу." };
-
-  const { error } = await supabase.from("applications").update({ status, note: optional(formData, "note") }).eq("id", id);
-  if (error) return fail(error.message);
-  redirect("/admin/applications");
-}
-
-export async function deleteApplication(id: string) {
-  const { supabase } = await requireAdmin();
-  const { data } = await supabase.from("applications").select("files").eq("id", id).single();
-  const paths = ((data?.files ?? []) as { path: string }[]).map((f) => f.path);
-  if (paths.length) await supabase.storage.from("applications").remove(paths);
-  await supabase.from("applications").delete().eq("id", id);
-  redirect("/admin/applications");
+  redirect(admin("/jobs"));
 }
 
 // ---------- Маягтаар ирсэн хүсэлт ----------
 
 export async function updateInquiry(formData: FormData): Promise<AdminResult> {
   const { supabase } = await requireAdmin();
-  const status = str(formData, "status");
-  if (!["new", "contacted", "closed"].includes(status)) return { error: "Төлөвийг сонгоно уу." };
-
-  const { error } = await supabase
-    .from("inquiries")
-    .update({ status, note: optional(formData, "note") })
-    .eq("id", str(formData, "id"));
+  const id = str(formData, "id");
+  const { error } = await supabase.rpc("inquiry_act", { p_id: id, p_status: str(formData, "status"), p_note: str(formData, "note") });
   if (error) return fail(error.message);
-  redirect("/admin/inquiries");
+  revalidatePath("/admin/inquiries");
+  redirect(admin(`/inquiries/${id}`));
+}
+
+/** Хариуцагч томилох: "role:wagon_engineer", "user:<uuid>" эсвэл "" (хуваарилалтгүй) */
+export async function assignInquiry(formData: FormData): Promise<AdminResult> {
+  const { supabase } = await requireAdmin();
+  const id = str(formData, "id");
+  const [type, value] = str(formData, "assignee").split(":");
+  const { error } = await supabase.rpc("inquiry_assign", {
+    p_id: id,
+    p_role: type === "role" ? value : null,
+    p_user: type === "user" ? value : null,
+  });
+  if (error) return fail(error.message);
+  await emailInquiryHandlers(id);
+  redirect(admin(`/inquiries/${id}?assigned=1`));
 }
 
 export async function deleteInquiry(id: string) {
   const { supabase } = await requireAdmin();
   await supabase.from("inquiries").delete().eq("id", id);
-  redirect("/admin/inquiries");
+  redirect(admin("/inquiries"));
 }
 
 // ---------- Бүтээгдэхүүн, үйлчилгээний карт ----------
@@ -283,7 +274,7 @@ export async function saveOffering(formData: FormData): Promise<AdminResult> {
   }
 
   publish("offerings");
-  redirect("/admin/offerings");
+  redirect(admin("/offerings"));
 }
 
 export async function deleteOffering(id: number) {
@@ -292,5 +283,5 @@ export async function deleteOffering(id: number) {
   await supabase.from("offerings").delete().eq("id", id);
   await removeSiteImages(supabase, [data?.image_src]);
   publish("offerings");
-  redirect("/admin/offerings");
+  redirect(admin("/offerings"));
 }

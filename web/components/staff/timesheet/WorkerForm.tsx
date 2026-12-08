@@ -1,4 +1,4 @@
-import { saveWorker } from "@/app/dotood/timesheet-actions";
+import { saveWorker } from "@/app/portal/timesheet-actions";
 import { Checkbox, Grid, Input, Panel, Select } from "@/components/admin/fields";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { CHAINS, ENTRY_BY, GROUPS, SCHEDULES, chainKey, type Worker } from "@/lib/timesheet";
@@ -70,7 +70,7 @@ export function WorkerForm({
             name="user_id"
             full
             defaultValue={worker?.user_id ?? ""}
-            hint="Ажилтан өөрөө эсвэл зааварлагчаар цаг оруулах бол /dotood-ийн нэвтрэх бүртгэлтэй холбоно. Бүртгэлийг Админ → Ажилтан хэсэгт үүсгэнэ."
+            hint="Ажилтан өөрөө эсвэл зааварлагчаар цаг оруулах бол порталын нэвтрэх бүртгэлтэй холбоно."
             options={[
               { value: "", label: "Холбоогүй (нэвтрэхгүй)" },
               ...accounts

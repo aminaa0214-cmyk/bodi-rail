@@ -1,3 +1,4 @@
+import { admin } from "@/lib/areas";
 import Link from "next/link";
 import { deleteJob } from "@/app/admin/actions";
 import { DeleteButton } from "@/components/admin/DeleteButton";
@@ -15,12 +16,12 @@ export default async function AdminJobsPage() {
 
   return (
     <>
-      <AdminHeader title="Ажлын зар" newHref="/admin/jobs/new" newLabel="Ажлын зар нэмэх" />
+      <AdminHeader title="Ажлын зар" newHref={admin("/jobs/new")} newLabel="Ажлын зар нэмэх" />
       <AdminList empty="Ажлын зар алга.">
         {rows.map((row) => (
           <AdminRow
             key={row.id}
-            title={<Link href={`/admin/jobs/${row.id}`}>{row.title}</Link>}
+            title={<Link href={admin(`/jobs/${row.id}`)}>{row.title}</Link>}
             meta={
               <>
                 {row.tag} · {row.hours} · дараалал {row.sort_order}
@@ -28,7 +29,7 @@ export default async function AdminJobsPage() {
               </>
             }
           >
-            <Link href={`/admin/jobs/${row.id}`} className="text-sm font-semibold text-blue-dark">
+            <Link href={admin(`/jobs/${row.id}`)} className="text-sm font-semibold text-blue-dark">
               Засах
             </Link>
             <DeleteButton action={deleteJob.bind(null, row.id)} confirmText={`“${row.title}” ажлын зарыг устгах уу?`} />

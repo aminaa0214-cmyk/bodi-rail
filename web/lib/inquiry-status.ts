@@ -40,4 +40,36 @@ export type InquiryRow = {
   emailed: boolean;
   status: (typeof INQUIRY_STATUSES)[number]["value"];
   note: string | null;
+  /** Хариуцах үүрэг: тухайн үүрэгтэй бүх ажилтан харна (supabase/inquiry_routing.sql) */
+  assigned_role: InquiryRole | null;
+  /** Хариуцаж буй ажилтан */
+  assigned_to: string | null;
+  assigned_at: string | null;
+  updated_at: string | null;
 };
+
+/** Хүсэлт хуваарилах үүргүүд (автомат дүрэм: supabase/inquiry_routing.sql → inquiry_route) */
+export const INQUIRY_ROLES = {
+  wagon_engineer: "Вагоны инженер",
+  senior: "ХБХ ахлах инженер",
+  transport_engineer: "Тээвэр зохион байгуулалтын инженер",
+} as const;
+export type InquiryRole = keyof typeof INQUIRY_ROLES;
+
+/** "Вагоны инженер" / "Б.Болд" / "Хуваарилаагүй" */
+export function inquiryAssignee(row: Pick<InquiryRow, "assigned_role" | "assigned_to">, names: Record<string, string>) {
+  if (row.assigned_to) return names[row.assigned_to] ?? "Ажилтан";
+  if (row.assigned_role) return INQUIRY_ROLES[row.assigned_role] ?? row.assigned_role;
+  return "Хуваарилаагүй";
+}
+
+/** inquiry_events.action → текст */
+export const INQUIRY_ACTIONS: Record<string, string> = {
+  assigned: "Хуваарилсан",
+  new: "Шинэ болгосон",
+  contacted: "Холбогдсон",
+  closed: "Шийдвэрлэсэн",
+  comment: "Тэмдэглэл",
+};
+
+export type InquiryEvent = { id: number; inquiry_id: string; at: string; actor: string | null; action: string; note: string | null };

@@ -1,3 +1,4 @@
+import { portal } from "@/lib/areas";
 import Link from "next/link";
 import { StatusPill } from "@/components/staff/ui";
 import { LEAVE_MODES, LEAVE_STATUSES, type LeaveRow } from "@/lib/leave";
@@ -11,7 +12,7 @@ export function PurchaseCard({ row, who }: { row: PurchaseRow; who: string }) {
   const q = selectedQuote(row);
   const items = row.items.slice(0, 3).map((i) => `${i.name} ${i.qty} ${i.unit}`).join(", ") + (row.items.length > 3 ? ` … (+${row.items.length - 3})` : "");
   return (
-    <Link href={`/dotood/hudaldan-avalt/${row.id}`} className={cardClass}>
+    <Link href={portal(`/hudaldan-avalt/${row.id}`)} className={cardClass}>
       <span className="flex flex-wrap items-center gap-2 text-xs text-muted tabular-nums">
         <b className="text-navy">{row.no}</b>
         <span className="rounded-full bg-soft px-2.5 py-0.5 font-semibold">{PURCHASE_TYPES[row.type].label}</span>
@@ -33,7 +34,7 @@ export function LeaveCard({ row }: { row: LeaveRow }) {
   const period =
     row.mode === "none" ? "Биеэр эдлэхгүй" : `${row.segments.map((s) => `${fmtDate(s.from)} – ${fmtDate(s.to)}`).join(", ")} · ${row.total_days} ажлын өдөр`;
   return (
-    <Link href={`/dotood/amralt/${row.id}`} className={cardClass}>
+    <Link href={portal(`/amralt/${row.id}`)} className={cardClass}>
       <span className="text-[17px] font-bold">{row.full_name}</span>
       <StatusPill {...LEAVE_STATUSES[row.status]} />
       <span className="col-span-full text-sm text-muted">

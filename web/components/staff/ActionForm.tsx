@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useTransition } from "react";
-import type { StaffResult } from "@/app/dotood/actions";
+import type { StaffResult } from "@/app/portal/actions";
 import { cn } from "@/lib/cn";
 import { compressImage } from "@/lib/compress-image";
 

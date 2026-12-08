@@ -1,9 +1,10 @@
 "use client";
 
+import { portal } from "@/lib/areas";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
-import { actTimesheets, saveTimesheets, type SaveItem } from "@/app/dotood/timesheet-actions";
+import { actTimesheets, saveTimesheets, type SaveItem } from "@/app/portal/timesheet-actions";
 import { cn } from "@/lib/cn";
 import {
   DAY_TYPES,
@@ -322,7 +323,7 @@ export function TimesheetGrid({
                         allSelectable.length > 0 && <span className="w-4 shrink-0" />
                       )}
                       <div className="flex min-w-0 flex-col">
-                        <Link href={`/dotood/tsag/${r.workerId}?p=${period}`} className="truncate text-[13px] font-bold text-navy">
+                        <Link href={portal(`/tsag/${r.workerId}?p=${period}`)} className="truncate text-[13px] font-bold text-navy">
                           {r.name}
                           {dirty.has(r.workerId) && <span className="ml-1 text-[#c62828]" title="Хадгалаагүй өөрчлөлттэй">•</span>}
                         </Link>

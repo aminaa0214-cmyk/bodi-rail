@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createLeave } from "@/app/dotood/actions";
+import { createLeave } from "@/app/portal/actions";
 import { Grid, Input, Panel, Textarea } from "@/components/admin/fields";
 import { control } from "@/components/forms/Field";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";

@@ -1,3 +1,4 @@
+import { admin } from "@/lib/areas";
 import { notFound } from "next/navigation";
 import { AdminHeader } from "@/components/admin/list";
 import { NewsForm, type NewsRow } from "@/components/admin/NewsForm";
@@ -13,7 +14,7 @@ export default async function EditNewsPage({ params }: Props) {
 
   return (
     <>
-      <AdminHeader title="Мэдээ засах" backHref="/admin/news" />
+      <AdminHeader title="Мэдээ засах" backHref={admin("/news")} />
       <NewsForm news={data as NewsRow} />
     </>
   );
