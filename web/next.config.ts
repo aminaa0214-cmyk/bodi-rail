@@ -9,6 +9,14 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: supabaseImages,
   },
+  // Худалдаа, Үйлчилгээ хуудсыг "Үйл ажиллагаа" болгон нэгтгэсэн. Хуучин холбоосын #rent гэх мэт
+  // хэсгийн нэр хадгалагдана (/uilchilgee#rent → /uil-ajillagaa#rent).
+  async redirects() {
+    return [
+      { source: "/hudaldaa", destination: "/uil-ajillagaa#hudaldaa", permanent: true },
+      { source: "/uilchilgee", destination: "/uil-ajillagaa", permanent: true },
+    ];
+  },
   experimental: {
     serverActions: {
       // Онлайн анкетын хавсралт файлуудад зориулав (lib/application.ts → MAX_TOTAL_BYTES = 4 MB).

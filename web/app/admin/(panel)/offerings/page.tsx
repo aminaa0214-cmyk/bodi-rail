@@ -6,7 +6,7 @@ import { AdminHeader, AdminList, AdminRow, Badge } from "@/components/admin/list
 import { SECTIONS } from "@/components/admin/OfferingForm";
 import { requireAdmin } from "@/lib/admin";
 
-const pageOf = { rental: "/uilchilgee#rent", sale: "/hudaldaa", home: "/" } as Record<string, string>;
+const pageOf = { rental: "/uil-ajillagaa#rent", sale: "/uil-ajillagaa#hudaldaa", home: "/" } as Record<string, string>;
 
 export default async function AdminOfferingsPage() {
   const { supabase } = await requireAdmin();

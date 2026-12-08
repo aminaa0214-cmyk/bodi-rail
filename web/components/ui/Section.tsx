@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 const tones = {
   default: "",
   soft: "bg-soft",
-  dark: "bg-navy text-white",
+  dark: "bg-ocean-gradient text-white",
 } as const;
 
 const DEFAULT_PADDING = "py-[72px] md:py-28";

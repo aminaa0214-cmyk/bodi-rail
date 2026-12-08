@@ -1,6 +1,6 @@
 import { portalUrl } from "@/lib/areas";
 import Link from "next/link";
-import { contact, footerNav, site, social } from "@/content/site";
+import { contact, mainNav, site, social } from "@/content/site";
 import { Container } from "@/components/ui/Container";
 import { Brand } from "./Brand";
 
@@ -26,16 +26,14 @@ export function SiteFooter() {
             </div>
           </div>
 
-          {footerNav.map((col) => (
-            <div key={col.title} className="flex flex-[1_1_160px] flex-col gap-1">
-              <div className="pb-2 text-sm font-bold">{col.title}</div>
-              {col.links.map((link) => (
-                <Link key={link.label} href={link.href} className="py-1.5 text-sm text-light no-underline hover:text-white">
-                  {link.label}
-                </Link>
-              ))}
-            </div>
-          ))}
+          <div className="flex flex-[1_1_160px] flex-col gap-1">
+            <div className="pb-2 text-sm font-bold">Цэс</div>
+            {mainNav.map((link) => (
+              <Link key={link.label} href={link.href} className="py-1.5 text-sm text-light no-underline hover:text-white">
+                {link.label}
+              </Link>
+            ))}
+          </div>
 
           <div className="flex flex-[1_1_260px] flex-col gap-3.5">
             <div className="pb-2 text-sm font-bold">Холбоо барих</div>
@@ -73,11 +71,16 @@ export function SiteFooter() {
           </a>
         </div>
 
-        <div className="flex flex-wrap justify-between gap-3 border-t border-white/15 pt-6 text-[13px] text-[#a9bcd4]">
+        <div className="flex flex-wrap justify-between gap-3 border-t border-white/15 pt-6 text-[12px] text-[#a9bcd4]">
           <span>© {new Date().getFullYear()} {site.name}. Бүх эрх хуулиар хамгаалагдсан.</span>
-          <a href={portalUrl()} className="text-[#a9bcd4] no-underline hover:text-white">
-            Ажилтны портал
-          </a>
+          <span className="flex flex-wrap gap-x-5 gap-y-2">
+            <a href={site.parent.url} target="_blank" rel="noopener" className="text-[#a9bcd4] no-underline hover:text-white">
+              {site.parent.name} ↗
+            </a>
+            <a href={portalUrl()} className="text-[#a9bcd4] no-underline hover:text-white">
+              Ажилтны портал
+            </a>
+          </span>
         </div>
       </Container>
     </footer>

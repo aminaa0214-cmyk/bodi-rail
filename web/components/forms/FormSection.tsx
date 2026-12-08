@@ -22,7 +22,7 @@ export function FormIntro({ pill, title, description, children }: FormIntroProps
   return (
     <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
       <Pill>{pill}</Pill>
-      <h2 className="text-[30px] font-extrabold md:text-4xl">{title}</h2>
+      <h2 className="text-[28px] font-extrabold md:text-4xl">{title}</h2>
       <p className="text-base leading-[1.6] text-muted">{description}</p>
       {children}
     </div>
@@ -32,7 +32,7 @@ export function FormIntro({ pill, title, description, children }: FormIntroProps
 /** Утас, и-мэйлтэй цагаан хайрцаг */
 export function ContactBox({ phoneLabel = "Утас", showEmail = true }: { phoneLabel?: string; showEmail?: boolean }) {
   return (
-    <div className="rounded-2xl bg-white px-5 py-[18px] text-[15px]">
+    <div className="rounded-2xl bg-white px-5 py-[18px] text-[14px]">
       {phoneLabel}: <b>{contact.phone.display}</b>
       {showEmail && (
         <>

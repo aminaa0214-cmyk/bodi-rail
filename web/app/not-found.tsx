@@ -8,7 +8,7 @@ import { Section } from "@/components/ui/Section";
 /** Нийтийн сайтын 404. Портал, Вэб админ өөрийн not-found-тай. */
 export default function NotFound() {
   return (
-    <>
+    <div className="site">
       <SiteHeader />
       <main>
         <PageHero
@@ -23,6 +23,6 @@ export default function NotFound() {
         </Section>
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

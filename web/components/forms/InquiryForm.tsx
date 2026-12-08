@@ -56,7 +56,7 @@ export function InquiryForm({ kind, submitLabel, children }: InquiryFormProps) {
           role="status"
           aria-live="polite"
           className={cn(
-            "text-[15px] font-semibold",
+            "text-[14px] font-semibold",
             result.status === "success" && "text-blue-dark",
             result.status === "error" && "text-[#b42318]",
           )}

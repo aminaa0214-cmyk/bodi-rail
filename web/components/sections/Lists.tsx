@@ -1,7 +1,7 @@
 /** Зөв тэмдэгтэй жагсаалт */
 export function Checklist({ items }: { items: string[] }) {
   return (
-    <ul className="flex flex-col gap-2.5 text-[15px]">
+    <ul className="flex flex-col gap-2.5 text-[14px]">
       {items.map((item) => (
         <li key={item} className="relative pl-[30px]">
           <svg
@@ -39,8 +39,8 @@ export function RouteChips({ routes }: { routes: string[] }) {
 /** Хар дэвсгэр дээрх карт (нэмэлт үйлчилгээ) */
 export function DarkCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-white/15 bg-white/6 p-8 text-[15px] leading-[1.6] text-light">
-      <h3 className="text-[22px] font-bold text-white">{title}</h3>
+    <div className="flex flex-col gap-3 rounded-card border border-white/15 bg-white/6 p-8 text-[14px] leading-[1.6] text-light">
+      <h3 className="text-[20px] font-bold text-white">{title}</h3>
       {children}
     </div>
   );

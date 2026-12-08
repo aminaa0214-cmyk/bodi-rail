@@ -22,9 +22,9 @@ export function SectionHead({ pill, title, description, align = "left", onDark, 
           {pill}
         </Pill>
       )}
-      <h2 className="text-[30px] font-extrabold md:text-[40px]">{title}</h2>
+      <h2 className="text-[28px] font-extrabold md:text-[38px]">{title}</h2>
       {description && (
-        <p className={cn("max-w-[640px] text-[17px]", onDark ? "text-light" : "text-muted")}>{description}</p>
+        <p className={cn("max-w-[640px] text-[16px]", onDark ? "text-light" : "text-muted")}>{description}</p>
       )}
     </div>
   );

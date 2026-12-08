@@ -26,9 +26,9 @@ export function Card({ variant = "plain", compact, media, className, children }:
 }
 
 export function CardTitle({ compact, className, children }: { compact?: boolean; className?: string; children: React.ReactNode }) {
-  return <h3 className={cn("font-bold", compact ? "text-[19px]" : "text-2xl", className)}>{children}</h3>;
+  return <h3 className={cn("font-bold", compact ? "text-[17px]" : "text-2xl", className)}>{children}</h3>;
 }
 
 export function CardText({ children }: { children: React.ReactNode }) {
-  return <div className="text-[15px] leading-[1.6] text-muted">{children}</div>;
+  return <div className="text-[14px] leading-[1.6] text-muted">{children}</div>;
 }

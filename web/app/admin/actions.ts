@@ -44,9 +44,9 @@ function images(fd: FormData, name: string) {
  * тухайн хүснэгтийг харуулдаг хуудсуудыг revalidatePath-аар мөн шууд цэвэрлэнэ.
  */
 const PUBLIC_PAGES = {
-  news: ["/", "/medee/[slug]"],
+  news: ["/", "/medee", "/medee/[slug]"],
   jobs: ["/hunii-nuuts"],
-  offerings: ["/", "/uilchilgee", "/hudaldaa"],
+  offerings: ["/", "/uil-ajillagaa"],
 } as const;
 
 function publish(table: keyof typeof PUBLIC_PAGES) {

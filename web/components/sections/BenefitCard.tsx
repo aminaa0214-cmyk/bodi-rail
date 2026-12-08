@@ -40,7 +40,7 @@ export function BenefitCard({ benefit }: { benefit: Benefit }) {
         </svg>
       </span>
       <h3 className="text-lg font-bold">{benefit.title}</h3>
-      <p className="text-[15px] leading-[1.6] text-light">{benefit.text}</p>
+      <p className="text-[14px] leading-[1.6] text-light">{benefit.text}</p>
     </div>
   );
 }

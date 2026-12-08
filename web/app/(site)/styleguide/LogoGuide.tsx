@@ -202,8 +202,8 @@ const donts: { title: string; items: Dont[] }[] = [
 function SubHead({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-5 flex max-w-[720px] flex-col gap-2">
-      <h3 className="text-[13px] font-bold uppercase tracking-[.08em] text-blue-dark">{title}</h3>
-      {children && <p className="text-[15px] leading-[1.6] text-muted">{children}</p>}
+      <h3 className="text-[12px] font-bold uppercase tracking-[.08em] text-blue-dark">{title}</h3>
+      {children && <p className="text-[14px] leading-[1.6] text-muted">{children}</p>}
     </div>
   );
 }
@@ -350,7 +350,7 @@ function DontCard({ label, props }: Dont) {
           <line x1="4" y1="8" x2="96" y2="92" stroke="#E5322D" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
         </svg>
       </div>
-      <figcaption className="flex items-center gap-2 border-t border-ph bg-soft px-4 py-2.5 text-[13px] font-semibold">
+      <figcaption className="flex items-center gap-2 border-t border-ph bg-soft px-4 py-2.5 text-[12px] font-semibold">
         <span aria-hidden="true" className="text-[#E5322D]">
           ✕
         </span>
@@ -396,7 +396,7 @@ export function LogoGuide() {
         <SubHead title="Бичиглэлийн хэлбэр">
           Албан ёсны фонт: <strong>Futuris</strong>, Bold, бүгд том үсгээр (UPPERCASE). «BODI RAIL» бичиглэлийг
           брэндбүүкийн логоны Futuris үсгүүдээс угсарсан тул фонт суулгах шаардлагагүй. Логог үргэлж бэлэн файлаас
-          (<code className="rounded-md bg-soft px-1.5 py-0.5 font-mono text-[13px]">/images/logo-full.svg</code>)
+          (<code className="rounded-md bg-soft px-1.5 py-0.5 font-mono text-[12px]">/images/logo-full.svg</code>)
           ашиглана, бичвэрээр бичиж болохгүй.
         </SubHead>
       </div>
@@ -513,7 +513,7 @@ export function LogoGuide() {
       {/* Сайт дээрх хэрэглээ */}
       <div>
         <SubHead title="Вэбсайт дээрх хэрэглээ">
-          Сайтын толгой, хөл хэсэгт <code className="rounded-md bg-soft px-1.5 py-0.5 font-mono text-[13px]">Brand</code>{" "}
+          Сайтын толгой, хөл хэсэгт <code className="rounded-md bg-soft px-1.5 py-0.5 font-mono text-[12px]">Brand</code>{" "}
           компонент ашиглагдана. Тэмдэг 40px (≥ 1 см), тэмдэг ба бичгийн зай 10px = x.
         </SubHead>
         <AutoGrid min={320}>

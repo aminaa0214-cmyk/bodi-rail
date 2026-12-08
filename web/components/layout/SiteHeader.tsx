@@ -19,22 +19,10 @@ export function SiteHeader() {
   // Хуудас солигдоход гар утасны цэсийг хаана
   useEffect(() => setOpen(false), [pathname]);
 
-  // Доош гүйлгэхэд цэс дээрээ тогтож үлдэнэ. Хуудасны оройд хар хөх дэвсгэртэй,
-  // гүйлгэсний дараа дэвсгэр нь тунгалаг болж зөвхөн цагаан цэс хөвж харагдана.
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 0);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   return (
     <header
-      className={cn(
-        "pointer-events-none sticky top-0 z-50 px-6 pt-6 transition-colors duration-200",
-        scrolled ? "bg-transparent" : "bg-navy",
-      )}
+      // Тунгалаг дэвсгэртэй, цагаан цэс хөвж харагдана. Нүүр зураг, хуудасны толгой энэ цэсний ард орно (-mt-28).
+      className="pointer-events-none sticky top-0 z-50 px-6 pt-6"
     >
       <nav
         aria-label="Үндсэн цэс"
@@ -69,7 +57,7 @@ export function SiteHeader() {
                 aria-current={active ? "page" : undefined}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "py-3 text-[15px] font-medium text-navy no-underline",
+                  "py-3 text-[14px] font-medium text-navy no-underline",
                   active && "border-b-2 border-blue-dark font-bold text-blue-dark",
                 )}
               >
@@ -90,7 +78,7 @@ export function SiteHeader() {
                 disabled={!lang.ready}
                 title={lang.ready ? undefined : "Удахгүй"}
                 className={cn(
-                  "min-h-10 rounded-full px-4 text-[13px] font-semibold text-muted disabled:opacity-60",
+                  "min-h-10 rounded-full px-4 text-[12px] font-semibold text-muted disabled:opacity-60",
                   current && "bg-white text-blue-dark shadow-[0_1px_3px_rgba(0,0,0,.12)]",
                 )}
               >
