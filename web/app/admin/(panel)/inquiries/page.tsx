@@ -1,8 +1,10 @@
+import { admin } from "@/lib/areas";
 import Link from "next/link";
 import { AdminHeader, AdminList, AdminRow, Badge } from "@/components/admin/list";
 import { requireAdmin } from "@/lib/admin";
 import { cn } from "@/lib/cn";
-import { INQUIRY_KINDS, INQUIRY_STATUSES, inquiryKindLabel, inquiryStatus, type InquiryRow } from "@/lib/inquiry-status";
+import { INQUIRY_KINDS, INQUIRY_STATUSES, inquiryAssignee, inquiryKindLabel, inquiryStatus, type InquiryRow } from "@/lib/inquiry-status";
+import { staffNames } from "@/lib/staff";
 
 type Props = { searchParams: Promise<{ status?: string; kind?: string }> };
 
@@ -21,13 +23,13 @@ export default async function AdminInquiriesPage({ searchParams }: Props) {
 
   let query = supabase
     .from("inquiries")
-    .select("id, created_at, kind, name, company, phone, answers, emailed, status")
+    .select("id, created_at, kind, name, company, phone, answers, emailed, status, assigned_role, assigned_to")
     .order("created_at", { ascending: false })
     .limit(500);
   if (status) query = query.eq("status", status);
   if (kind) query = query.eq("kind", kind);
-  const { data } = await query;
-  const rows = (data ?? []) as Omit<InquiryRow, "email" | "note">[];
+  const [{ data }, names] = await Promise.all([query, staffNames(supabase)]);
+  const rows = (data ?? []) as Omit<InquiryRow, "email" | "note" | "assigned_at" | "updated_at">[];
 
   const { data: all } = await supabase.from("inquiries").select("kind, status");
   const statusCounts = new Map<string, number>();
@@ -44,7 +46,7 @@ export default async function AdminInquiriesPage({ searchParams }: Props) {
     if (s) params.set("status", s);
     if (k) params.set("kind", k);
     const qs = params.toString();
-    return `/admin/inquiries${qs ? `?${qs}` : ""}`;
+    return admin(`/inquiries${qs ? `?${qs}` : ""}`);
   };
   const chip = (active: boolean) =>
     cn(
@@ -55,7 +57,7 @@ export default async function AdminInquiriesPage({ searchParams }: Props) {
   return (
     <>
       <AdminHeader title="Ирсэн хүсэлт">
-        <p className="text-sm text-muted">Түрээс, худалдаа, тээврийн захиалгын маягтаар ирсэн хүсэлтүүд. Шинэ нь эхэндээ.</p>
+        <p className="text-sm text-muted">Түрээс, худалдаа, тээврийн захиалгын маягтаар ирсэн хүсэлтүүд. Хүсэлт ирэнгүүт хариуцагчид автоматаар хуваарилагдаж, тэд порталаас шийдвэрлэнэ. Шаардлагатай бол хүсэлтийг нээж хариуцагчийг солино.</p>
       </AdminHeader>
 
       <div className="flex flex-col gap-3">
@@ -89,7 +91,7 @@ export default async function AdminInquiriesPage({ searchParams }: Props) {
             <AdminRow
               key={row.id}
               title={
-                <Link href={`/admin/inquiries/${row.id}`}>
+                <Link href={admin(`/inquiries/${row.id}`)}>
                   {row.name}
                   {row.company && <span className="font-normal text-muted"> · {row.company}</span>}
                 </Link>
@@ -99,11 +101,14 @@ export default async function AdminInquiriesPage({ searchParams }: Props) {
                   <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", s.className)}>{s.label}</span>
                   {inquiryKindLabel(row.kind)}
                   {subject && ` · ${subject}`} · {dateFormat.format(new Date(row.created_at))} · {row.phone}
+                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", row.assigned_role || row.assigned_to ? "bg-soft text-navy" : "bg-[#fdecea] text-[#c62828]")}>
+                    {inquiryAssignee(row, names)}
+                  </span>
                   {!row.emailed && <Badge>И-мэйл очоогүй</Badge>}
                 </>
               }
             >
-              <Link href={`/admin/inquiries/${row.id}`} className="text-sm font-semibold text-blue-dark">
+              <Link href={admin(`/inquiries/${row.id}`)} className="text-sm font-semibold text-blue-dark">
                 Үзэх
               </Link>
             </AdminRow>

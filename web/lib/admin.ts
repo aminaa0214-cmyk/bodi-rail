@@ -1,3 +1,4 @@
+import { admin } from "@/lib/areas";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -9,10 +10,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export async function requireAdmin() {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) redirect("/admin/login");
+  if (!data?.claims) redirect(admin("/login"));
 
   const { data: isAdmin } = await supabase.rpc("is_admin");
-  if (!isAdmin) redirect("/admin/login?error=forbidden");
+  if (!isAdmin) redirect(admin("/login?error=forbidden"));
 
   return { supabase, email: String(data.claims.email ?? "") };
 }

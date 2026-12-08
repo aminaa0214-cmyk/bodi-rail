@@ -1,0 +1,74 @@
+import { cache } from "react";
+import type { LeaveRow } from "@/lib/leave";
+import { waitingOn, type PurchaseRow } from "@/lib/purchase";
+import { firstName, requireStaff } from "@/lib/staff";
+import { CHAIN_LABELS, currentRole, type ChainRole, type Sheet } from "@/lib/timesheet";
+
+/**
+ * Порталын цэс, нүүр, хяналтын самбарт хэрэгтэй тоо, жагсаалт. Нэг хүсэлтэд нэг удаа уншина (layout + хуудас).
+ * Бүгд RLS-ийн дагуу: ажилтан зөвхөн өөрт харагдах мөрийг тоолно.
+ */
+export const portalSummary = cache(async () => {
+  const ctx = await requireStaff();
+  const { supabase, me, has } = ctx;
+
+  const chainRoles = (Object.keys(CHAIN_LABELS) as ChainRole[]).filter((r) => has(r));
+  const purchaseReviewer = has("senior") || has("procurement") || has("ceo") || has("hr");
+  const hr = has("hr");
+  const none = Promise.resolve({ data: [] as never[], count: 0 });
+
+  const [unread, inquiriesAny, inquiriesOpen, purchases, sheets, leaves, applications] = await Promise.all([
+    supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    // RLS: зөвхөн тухайн ажилтанд эсвэл түүний үүрэгт хуваарилагдсан хүсэлт
+    supabase.from("inquiries").select("id", { count: "exact", head: true }),
+    supabase.from("inquiries").select("id", { count: "exact", head: true }).neq("status", "closed"),
+    supabase.from("purchase_requests").select("*").not("status", "in", "(done,rejected,cancelled)").order("updated_at", { ascending: false }),
+    chainRoles.length ? supabase.from("ts_sheets").select("period_start, status, chain, step").eq("status", "review") : none,
+    hr ? supabase.from("leave_requests").select("*").eq("status", "pending").order("created_at") : none,
+    hr ? supabase.from("applications").select("id", { count: "exact", head: true }).eq("status", "new") : none,
+  ]);
+
+  const openPurchases = (purchases.data ?? []) as PurchaseRow[];
+  const waiting = openPurchases.filter((r) => waitingOn(r, me.user_id, has));
+  /** Засварт буцсан миний хүсэлтүүд (хувийн) */
+  const myReturned = waiting.filter((r) => r.status === "returned");
+  /** Миний хянах, батлах, захиалах худалдан авалт (удирдлага) */
+  const purchaseTodo = waiting.filter((r) => r.status !== "returned");
+  const myOpenPurchases = openPurchases.filter((r) => r.created_by === me.user_id && !waiting.includes(r));
+
+  // Миний шатанд байгаа цаг бүртгэл, хугацаагаар
+  const sheetTodo = new Map<string, number>();
+  for (const s of (sheets.data ?? []) as Pick<Sheet, "period_start" | "status" | "chain" | "step">[]) {
+    const role = currentRole(s);
+    if (role && has(role)) sheetTodo.set(s.period_start, (sheetTodo.get(s.period_start) ?? 0) + 1);
+  }
+  const sheetCount = [...sheetTodo.values()].reduce((a, b) => a + b, 0);
+  const pendingLeaves = (leaves.data ?? []) as LeaveRow[];
+
+  const counts = {
+    sheets: sheetCount,
+    purchases: purchaseTodo.length,
+    leaves: pendingLeaves.length,
+    inquiries: inquiriesOpen.count ?? 0,
+    applications: applications.count ?? 0,
+  };
+
+  return {
+    ...ctx,
+    firstName: firstName(me.full_name),
+    unread: unread.count ?? 0,
+    /** Удирдлагын хэсэг: үүрэгтэй эсвэл харилцагчийн хүсэлт хуваарилагдсан ажилтан. Бригад, хүн удирддаггүй ажилтанд харагдахгүй. */
+    manage: me.roles.length > 0 || (inquiriesAny.count ?? 0) > 0,
+    can: { hr, chain: chainRoles.length > 0, purchases: purchaseReviewer, inquiries: (inquiriesAny.count ?? 0) > 0 },
+    counts,
+    /** Шийдвэр хүлээж буй нийт (цаг бүртгэлийг хүснэгтээр) */
+    pendingTotal: counts.sheets + counts.purchases + counts.leaves + counts.inquiries + counts.applications,
+    sheetTodo,
+    purchaseTodo,
+    pendingLeaves,
+    myReturned,
+    myOpenPurchases,
+  };
+});
+
+export type PortalSummary = Awaited<ReturnType<typeof portalSummary>>;

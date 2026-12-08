@@ -1,5 +1,6 @@
+import { admin } from "@/lib/areas";
 import { notFound } from "next/navigation";
-import { deleteInquiry, updateInquiry } from "@/app/admin/actions";
+import { assignInquiry, deleteInquiry, updateInquiry } from "@/app/admin/actions";
 import { AdminForm } from "@/components/admin/AdminForm";
 import { DeleteButton } from "@/components/admin/DeleteButton";
 import { Panel, Select, Textarea } from "@/components/admin/fields";
@@ -7,9 +8,21 @@ import { AdminHeader } from "@/components/admin/list";
 import { requireAdmin } from "@/lib/admin";
 import { cn } from "@/lib/cn";
 import { inquiryForms } from "@/lib/inquiry";
-import { INQUIRY_STATUSES, inquiryFieldLabel, inquiryKindLabel, inquiryStatus, type InquiryRow } from "@/lib/inquiry-status";
+import { Notice } from "@/components/staff/ui";
+import {
+  INQUIRY_ACTIONS,
+  INQUIRY_ROLES,
+  INQUIRY_STATUSES,
+  inquiryAssignee,
+  inquiryFieldLabel,
+  inquiryKindLabel,
+  inquiryStatus,
+  type InquiryEvent,
+  type InquiryRow,
+} from "@/lib/inquiry-status";
+import { fmtDateTime, type Staff } from "@/lib/staff";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ assigned?: string }> };
 
 const dateFormat = new Intl.DateTimeFormat("mn-MN", {
   timeZone: "Asia/Ulaanbaatar",
@@ -20,12 +33,20 @@ const dateFormat = new Intl.DateTimeFormat("mn-MN", {
   minute: "2-digit",
 });
 
-export default async function InquiryDetailPage({ params }: Props) {
+export default async function InquiryDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const { assigned } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await requireAdmin();
-  const { data } = await supabase.from("inquiries").select("*").eq("id", id).maybeSingle();
+  const [{ data }, { data: staffRows }, { data: eventRows }] = await Promise.all([
+    supabase.from("inquiries").select("*").eq("id", id).maybeSingle(),
+    supabase.from("staff").select("user_id, full_name, position, is_active").eq("is_active", true).order("full_name"),
+    supabase.from("inquiry_events").select("*").eq("inquiry_id", id).order("at", { ascending: false }),
+  ]);
   if (!data) notFound();
+  const staff = (staffRows ?? []) as Pick<Staff, "user_id" | "full_name" | "position">[];
+  const names = Object.fromEntries(staff.map((p) => [p.user_id, p.full_name]));
+  const events = (eventRows ?? []) as InquiryEvent[];
   const inquiry = data as InquiryRow;
   const status = inquiryStatus(inquiry.status);
 
@@ -37,12 +58,14 @@ export default async function InquiryDetailPage({ params }: Props) {
 
   return (
     <>
-      <AdminHeader title={inquiry.name} backHref="/admin/inquiries">
+      <AdminHeader title={inquiry.name} backHref={admin("/inquiries")}>
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", status.className)}>{status.label}</span>
           {inquiryKindLabel(inquiry.kind)} · {dateFormat.format(new Date(inquiry.created_at))}
         </p>
       </AdminHeader>
+
+      {assigned && <Notice>Хариуцагчийг сольж, порталаар болон и-мэйлээр мэдэгдлээ.</Notice>}
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
         <Panel title="Хүсэлтийн мэдээлэл">
@@ -70,6 +93,26 @@ export default async function InquiryDetailPage({ params }: Props) {
         </Panel>
 
         <div className="flex flex-col gap-6">
+          <Panel title="Хариуцагч">
+            <p className="text-sm text-muted">
+              Одоо: <b className="text-navy">{inquiryAssignee(inquiry, names)}</b>
+              {inquiry.assigned_role && inquiry.assigned_to && ` (${INQUIRY_ROLES[inquiry.assigned_role]})`}
+            </p>
+            <AdminForm action={assignInquiry} submitLabel="Хуваарилах">
+              <input type="hidden" name="id" value={inquiry.id} />
+              <Select
+                label="Шинэ хариуцагч"
+                name="assignee"
+                defaultValue={inquiry.assigned_to ? `user:${inquiry.assigned_to}` : inquiry.assigned_role ? `role:${inquiry.assigned_role}` : ""}
+                options={[
+                  { value: "", label: "Хуваарилаагүй" },
+                  ...Object.entries(INQUIRY_ROLES).map(([value, label]) => ({ value: `role:${value}`, label: `${label} (үүрэгтэй бүх ажилтан)` })),
+                  ...staff.map((p) => ({ value: `user:${p.user_id}`, label: `${p.full_name}${p.position ? ` — ${p.position}` : ""}` })),
+                ]}
+                hint="Хариуцагчид порталаар болон и-мэйлээр мэдэгдэнэ"
+              />
+            </AdminForm>
+          </Panel>
           <Panel title="Төлөв, тэмдэглэл">
             <AdminForm action={updateInquiry}>
               <input type="hidden" name="id" value={inquiry.id} />
@@ -79,9 +122,27 @@ export default async function InquiryDetailPage({ params }: Props) {
                 defaultValue={inquiry.status}
                 options={INQUIRY_STATUSES.map((s) => ({ value: s.value, label: s.label }))}
               />
-              <Textarea label="Дотоод тэмдэглэл" name="note" rows={4} defaultValue={inquiry.note} hint="Зөвхөн админд харагдана" />
+              <Textarea label="Тэмдэглэл нэмэх" name="note" rows={3} hint="Хариуцагч болон Вэб админд харагдана" />
             </AdminForm>
           </Panel>
+          {events.length > 0 && (
+            <Panel title="Түүх">
+              <ol className="flex flex-col gap-3 text-sm">
+                {events.map((e) => (
+                  <li key={e.id} className="flex flex-col gap-0.5 border-l-2 border-line pl-3">
+                    <span className="font-semibold text-navy">
+                      {INQUIRY_ACTIONS[e.action] ?? e.action}
+                      {e.action === "assigned" && e.note ? `: ${INQUIRY_ROLES[e.note as keyof typeof INQUIRY_ROLES] ?? e.note}` : ""}
+                    </span>
+                    <span className="text-muted">
+                      {(e.actor && names[e.actor]) || "Вэб админ"} · {fmtDateTime(e.at)}
+                    </span>
+                    {e.action !== "assigned" && e.note && <span className="whitespace-pre-line text-navy">{e.note}</span>}
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          )}
           <DeleteButton
             action={deleteInquiry.bind(null, inquiry.id)}
             label="Хүсэлтийг устгах"

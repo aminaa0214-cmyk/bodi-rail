@@ -1,7 +1,7 @@
 import type { Role } from "@/lib/staff";
 
 /**
- * Цаг бүртгэл (/dotood/tsag). Хүснэгт бүр нэг ажилтны хагас сарын (1–15, 16–сарын сүүл) цаг.
+ * Цаг бүртгэл (портал /tsag). Хүснэгт бүр нэг ажилтны хагас сарын (1–15, 16–сарын сүүл) цаг.
  * Өгөгдлийн сан: ts_workers, ts_sheets, ts_events, ts_crews, ts_holidays. SQL: supabase/timesheet.sql
  */
 

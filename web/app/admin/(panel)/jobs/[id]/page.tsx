@@ -1,3 +1,4 @@
+import { admin } from "@/lib/areas";
 import { notFound } from "next/navigation";
 import { JobForm, type JobRow } from "@/components/admin/JobForm";
 import { AdminHeader } from "@/components/admin/list";
@@ -14,7 +15,7 @@ export default async function EditJobPage({ params }: Props) {
 
   return (
     <>
-      <AdminHeader title="Ажлын зар засах" backHref="/admin/jobs" />
+      <AdminHeader title="Ажлын зар засах" backHref={admin("/jobs")} />
       <JobForm job={data as JobRow} />
     </>
   );

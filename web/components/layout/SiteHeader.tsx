@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LogoLockup } from "@/components/brand/Logo";
 import { mainNav, site, type NavItem } from "@/content/site";
 import { languageOptions, defaultLocale } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
@@ -29,9 +28,6 @@ export function SiteHeader() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  // Ажилтны дотоод систем: сайтын цэсгүй, зөвхөн лого ба вэбсайт руу буцах жижиг холбоос
-  if (pathname.startsWith("/dotood")) return <StaffHeader />;
 
   return (
     <header
@@ -104,25 +100,6 @@ export function SiteHeader() {
           })}
         </div>
       </nav>
-    </header>
-  );
-}
-
-function StaffHeader() {
-  return (
-    <header className="border-b border-line bg-white">
-      <div className="mx-auto flex max-w-[1080px] items-center justify-between gap-4 px-6 py-3">
-        <Link
-          href="/dotood"
-          aria-label={`${site.brand} — дотоод системийн нүүр`}
-          className="flex items-center text-brand no-underline hover:text-brand"
-        >
-          <LogoLockup className="h-8 w-auto" title={site.brand} />
-        </Link>
-        <Link href="/" className="text-[13px] font-medium text-muted no-underline hover:text-navy">
-          ← Вэбсайт руу буцах
-        </Link>
-      </div>
     </header>
   );
 }

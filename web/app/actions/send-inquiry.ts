@@ -2,6 +2,7 @@
 
 import { Resend } from "resend";
 import { contact } from "@/content/site";
+import { emailInquiryHandlers } from "@/lib/inquiry-handlers";
 import { insertRow, isSupabaseConfigured } from "@/lib/supabase";
 import {
   HONEYPOT_FIELD,
@@ -58,13 +59,14 @@ export async function sendInquiry(formData: FormData): Promise<InquiryResult> {
 
   const emailed = await sendEmail(subject, text, replyTo);
 
-  // Supabase-д хадгална. И-мэйл илгээгдээгүй ч хүсэлт админ хуудсанд (/admin/inquiries) харагдана.
+  // Supabase-д хадгална. И-мэйл илгээгдээгүй ч хүсэлт Вэб админд харагдана.
   let saved = false;
   if (isSupabaseConfigured()) {
     try {
       const answers = Object.fromEntries(Object.entries(values).filter(([, value]) => value));
+      const id = crypto.randomUUID();
       await insertRow("inquiries", {
-        id: crypto.randomUUID(),
+        id,
         kind,
         name: values.name,
         company: values.company || null,
@@ -74,6 +76,8 @@ export async function sendInquiry(formData: FormData): Promise<InquiryResult> {
         emailed: emailed === "sent",
       });
       saved = true;
+      // Өгөгдлийн сан хариуцагчийг автоматаар томилж, порталд мэдэгдэнэ. Энд и-мэйлээр нь мэдэгдэнэ.
+      await emailInquiryHandlers(id);
     } catch (err) {
       console.error("[sendInquiry] Supabase-д хадгалж чадсангүй:", err);
     }

@@ -1,3 +1,4 @@
+import { admin } from "@/lib/areas";
 import { notFound } from "next/navigation";
 import { AdminHeader } from "@/components/admin/list";
 import { OfferingForm, type OfferingRow } from "@/components/admin/OfferingForm";
@@ -14,7 +15,7 @@ export default async function EditOfferingPage({ params }: Props) {
 
   return (
     <>
-      <AdminHeader title="Карт засах" backHref="/admin/offerings" />
+      <AdminHeader title="Карт засах" backHref={admin("/offerings")} />
       <OfferingForm offering={data as OfferingRow} />
     </>
   );

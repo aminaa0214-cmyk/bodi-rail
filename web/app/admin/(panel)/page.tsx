@@ -1,3 +1,4 @@
+import { admin } from "@/lib/areas";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 
@@ -6,44 +7,23 @@ export default async function AdminHomePage() {
   const count = async (table: string) => (await supabase.from(table).select("*", { count: "exact", head: true })).count ?? 0;
   const countNew = async (table: string) =>
     (await supabase.from(table).select("*", { count: "exact", head: true }).eq("status", "new")).count ?? 0;
-  const [news, jobs, offerings, newApplications, newInquiries, staff] = await Promise.all([
-    count("news"),
-    count("jobs"),
-    count("offerings"),
-    countNew("applications"),
-    countNew("inquiries"),
-    count("staff"),
-  ]);
+  const [news, jobs, offerings, newInquiries] = await Promise.all([count("news"), count("jobs"), count("offerings"), countNew("inquiries")]);
 
   const cards = [
     {
-      href: "/admin/inquiries?status=new",
+      href: admin("/inquiries?status=new"),
       title: "Ирсэн хүсэлт",
       count: newInquiries,
       unit: "шинэ хүсэлт",
       text: "Түрээс, худалдаа, тээврийн захиалгын маягтаар ирсэн хүсэлт",
     },
+    { href: admin("/news"), title: "Мэдээ", count: news, text: "Мэдээ нэмэх, засах, нуух, устгах" },
+    { href: admin("/jobs"), title: "Ажлын зар", count: jobs, text: "Нээлттэй ажлын байр. Анкетын албан тушаалын сонголт мөн эндээс. Ирсэн анкет Хүний нөөцийн порталд очно." },
     {
-      href: "/admin/applications?status=new",
-      title: "Ирсэн анкет",
-      count: newApplications,
-      unit: "шинэ анкет",
-      text: "Онлайн анкетаар ирсэн өргөдөл, хавсралт. Төлөв, тэмдэглэл хөтлөх",
-    },
-    { href: "/admin/news", title: "Мэдээ", count: news, text: "Мэдээ нэмэх, засах, нуух, устгах" },
-    { href: "/admin/jobs", title: "Ажлын зар", count: jobs, text: "Нээлттэй ажлын байр. Анкетын албан тушаалын сонголт мөн эндээс" },
-    {
-      href: "/admin/offerings",
+      href: admin("/offerings"),
       title: "Хөдлөх бүрэлдэхүүн, карт",
       count: offerings,
       text: "Худалдах, түрээслүүлэх зүтгүүр, вагон болон нүүр хуудасны үйлчилгээний картууд",
-    },
-    {
-      href: "/admin/staff",
-      title: "Ажилтан",
-      count: staff,
-      unit: "ажилтан",
-      text: "Дотоод системд (ээлжийн амралт, худалдан авалт) нэвтрэх ажилтан, үүрэг томилох",
     },
   ];
 

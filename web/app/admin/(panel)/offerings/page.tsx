@@ -1,3 +1,4 @@
+import { admin } from "@/lib/areas";
 import Link from "next/link";
 import { deleteOffering } from "@/app/admin/actions";
 import { DeleteButton } from "@/components/admin/DeleteButton";
@@ -26,7 +27,7 @@ export default async function AdminOfferingsPage() {
 
   return (
     <>
-      <AdminHeader title="Хөдлөх бүрэлдэхүүн, карт" newHref="/admin/offerings/new" newLabel="Нэмэх">
+      <AdminHeader title="Хөдлөх бүрэлдэхүүн, карт" newHref={admin("/offerings/new")} newLabel="Нэмэх">
         <p className="text-sm text-muted">Түрээслүүлэх, худалдах хөдлөх бүрэлдэхүүн болон нүүр хуудасны үйлчилгээний картууд.</p>
       </AdminHeader>
 
@@ -40,7 +41,7 @@ export default async function AdminOfferingsPage() {
                 <Link href={pageOf[section.value]} target="_blank" className="text-blue-dark">
                   Сайтад харах ↗
                 </Link>
-                <Link href={`/admin/offerings/new?section=${section.value}`} className="text-blue-dark">
+                <Link href={admin(`/offerings/new?section=${section.value}`)} className="text-blue-dark">
                   + Энэ хэсэгт нэмэх
                 </Link>
               </div>
@@ -49,7 +50,7 @@ export default async function AdminOfferingsPage() {
               {items.map((row) => (
                 <AdminRow
                   key={row.id}
-                  title={<Link href={`/admin/offerings/${row.id}`}>{row.title}</Link>}
+                  title={<Link href={admin(`/offerings/${row.id}`)}>{row.title}</Link>}
                   meta={
                     <>
                       {[row.tag, `${row.details.length} үзүүлэлт`, `дараалал ${row.sort_order}`].filter(Boolean).join(" · ")}
@@ -57,7 +58,7 @@ export default async function AdminOfferingsPage() {
                     </>
                   }
                 >
-                  <Link href={`/admin/offerings/${row.id}`} className="text-sm font-semibold text-blue-dark">
+                  <Link href={admin(`/offerings/${row.id}`)} className="text-sm font-semibold text-blue-dark">
                     Засах
                   </Link>
                   <DeleteButton action={deleteOffering.bind(null, row.id)} confirmText={`“${row.title}” картыг устгах уу?`} />
