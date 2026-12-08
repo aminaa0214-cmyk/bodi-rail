@@ -9,7 +9,7 @@ export const PURCHASE_TYPES = {
 export type PurchaseType = keyof typeof PURCHASE_TYPES;
 
 export const PURCHASE_STATUSES = {
-  review: { label: "Ахлах инженерийн хяналтад", className: "bg-[#fff4e0] text-[#9a5b00]" },
+  review: { label: "Хяналтад", className: "bg-[#fff4e0] text-[#9a5b00]" },
   returned: { label: "Засварт буцсан", className: "bg-sky text-blue-dark" },
   sourcing: { label: "Нийлүүлэгч судалж байна", className: "bg-[#fff4e0] text-[#9a5b00]" },
   ceo: { label: "Захирлын батлалтад", className: "bg-[#fff4e0] text-[#9a5b00]" },
@@ -20,18 +20,35 @@ export const PURCHASE_STATUSES = {
 } as const;
 export type PurchaseStatus = keyof typeof PURCHASE_STATUSES;
 
-/** Явцын шатууд. status → аль шат дээр байгаа */
-export const PURCHASE_STEPS = ["Хүсэлт", "Хяналт", "Судалгаа", "Захирал", "Захиалга", "Хүлээн авсан"];
-export const STEP_OF: Record<PurchaseStatus, number> = {
-  returned: 0,
-  review: 1,
-  sourcing: 2,
-  ceo: 3,
-  ordered: 4,
-  done: 6,
-  rejected: -1,
-  cancelled: -1,
-};
+/**
+ * Төрөл бүрийн урсгал.
+ *  Худалдан авалт: Ахлах инженер хянана → Худалдан авалтын ажилтан үнийн санал авна → Захирал → Худалдан авалтын ажилтан захиалж хүлээн авна
+ *  Оффисын хангамж: Хүний нөөц хянана → Захирал → Хүний нөөц хүлээн авна
+ */
+export const FLOW = {
+  purchase: {
+    reviewer: "senior",
+    reviewerLabel: "Ахлах инженер",
+    buyer: "procurement",
+    steps: ["Хүсэлт", "Хяналт", "Судалгаа", "Захирал", "Захиалга", "Хүлээн авсан"],
+    stepOf: { returned: 0, review: 1, sourcing: 2, ceo: 3, ordered: 4, done: 6, rejected: -1, cancelled: -1 },
+    summary: "Хүсэлт → Ахлах инженер хянана → Худалдан авалтын ажилтан нийлүүлэгч сонгоно → Гүйцэтгэх захирал батална → Захиалга → Хүлээн авна",
+  },
+  office: {
+    reviewer: "hr",
+    reviewerLabel: "Хүний нөөц",
+    buyer: "hr",
+    steps: ["Хүсэлт", "Хүний нөөц", "Захирал", "Хүлээн авах", "Хүлээн авсан"],
+    stepOf: { returned: 0, review: 1, sourcing: 1, ceo: 2, ordered: 3, done: 5, rejected: -1, cancelled: -1 },
+    summary: "Хүсэлт → Хүний нөөц хянана → Гүйцэтгэх захирал батална → Хүний нөөц хүлээн авна",
+  },
+} as const satisfies Record<PurchaseType, { reviewer: Role; reviewerLabel: string; buyer: Role; steps: string[]; stepOf: Record<PurchaseStatus, number>; summary: string }>;
+
+/** Төлвийн шошго: хяналтын шат төрлөөс хамаарна */
+export function purchaseStatus(row: Pick<PurchaseRow, "status" | "type">) {
+  const s = PURCHASE_STATUSES[row.status];
+  return row.status === "review" ? { ...s, label: `${FLOW[row.type].reviewerLabel}ийн хяналтад` } : s;
+}
 
 export const URGENCY = {
   normal: "Энгийн",
@@ -46,7 +63,7 @@ export const PURCHASE_ACTIONS: Record<string, string> = {
   create: "Хүсэлт гаргасан",
   edit: "Хүсэлтийг зассан",
   resubmit: "Засаж дахин илгээсэн",
-  approve: "Ахлах инженер баталсан",
+  approve: "Хянаж баталсан",
   return: "Засварт буцаасан",
   reject: "Татгалзсан",
   to_ceo: "Нийлүүлэгч сонгож захиралд илгээсэн",
@@ -82,13 +99,15 @@ export type PurchaseRow = {
 export type PurchaseEvent = { id: number; at: string; actor: string | null; action: string; note: string | null };
 
 /** Энэ хүсэлт одоо тухайн хүний шийдвэрийг хүлээж байгаа эсэх */
-export function waitingOn(row: Pick<PurchaseRow, "status" | "created_by">, userId: string, has: (r: Role) => boolean) {
+export function waitingOn(row: Pick<PurchaseRow, "status" | "created_by" | "type">, userId: string, has: (r: Role) => boolean) {
+  const flow = FLOW[row.type];
   switch (row.status) {
     case "review":
-      return has("senior");
+      return has(flow.reviewer);
     case "sourcing":
+      return row.type === "purchase" && has("procurement");
     case "ordered":
-      return has("procurement");
+      return has(flow.buyer);
     case "ceo":
       return has("ceo");
     case "returned":

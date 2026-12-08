@@ -7,7 +7,9 @@ export const ROLES = {
   senior: "Ахлах инженер",
   procurement: "Худалдан авалтын ажилтан",
   ceo: "Гүйцэтгэх захирал",
-  hr: "Ээлжийн амралт батлах",
+  hr: "Хүний нөөц",
+  repair_engineer: "Зүтгүүрийн засварын инженер",
+  transport_engineer: "Тээвэр зохион байгуулалтын инженер",
 } as const;
 
 export type Role = keyof typeof ROLES;

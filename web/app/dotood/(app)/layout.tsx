@@ -6,7 +6,8 @@ import { Container } from "@/components/ui/Container";
 import { ROLES, requireStaff } from "@/lib/staff";
 
 export default async function StaffAppLayout({ children }: { children: React.ReactNode }) {
-  const { me } = await requireStaff();
+  const { supabase, me } = await requireStaff();
+  const { count: unread } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
 
   return (
     <Container className="flex max-w-[1080px] flex-col gap-8 py-12">
@@ -26,6 +27,10 @@ export default async function StaffAppLayout({ children }: { children: React.Rea
             </span>
           </Link>
           <div className="ml-auto flex shrink-0 items-center gap-3">
+            <Link href="/dotood/medegdel" className="inline-flex items-center gap-1.5 font-semibold" title="Мэдэгдэл">
+              Мэдэгдэл
+              {!!unread && <span className="rounded-full bg-[#c62828] px-2 text-xs text-white">{unread}</span>}
+            </Link>
             <Link href="/dotood/nuuts-ug" className="font-semibold">
               Нууц үг
             </Link>

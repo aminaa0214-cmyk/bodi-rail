@@ -8,18 +8,7 @@ import { QuoteEditor } from "@/components/staff/QuoteEditor";
 import { History, Info, InfoGrid, Notice, PageTitle, StatusPill, Track } from "@/components/staff/ui";
 import { buttonClass } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import {
-  PURCHASE_ACTIONS,
-  PURCHASE_STATUSES,
-  PURCHASE_STEPS,
-  PURCHASE_TYPES,
-  STEP_OF,
-  URGENCY,
-  money,
-  selectedQuote,
-  type PurchaseEvent,
-  type PurchaseRow,
-} from "@/lib/purchase";
+import { FLOW, PURCHASE_ACTIONS, PURCHASE_TYPES, URGENCY, money, purchaseStatus, selectedQuote, type PurchaseEvent, type PurchaseRow } from "@/lib/purchase";
 import { fmtDate, fmtDateTime, requireStaff, staffNames } from "@/lib/staff";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> };
@@ -45,13 +34,14 @@ export default async function PurchaseDetailPage({ params, searchParams }: Props
   ]);
   if (!row) notFound();
 
-  const status = PURCHASE_STATUSES[row.status];
+  const status = purchaseStatus(row);
+  const flow = FLOW[row.type];
   const stopped = row.status === "rejected" || row.status === "cancelled";
-  const current = stopped ? (row.rejected_step ?? 1) : STEP_OF[row.status];
+  const current = stopped ? (row.rejected_step ?? 1) : flow.stepOf[row.status];
   const q = selectedQuote(row);
   const mine = row.created_by === me.user_id;
   const office = row.type === "office";
-  const canQuote = row.status === "sourcing" && has("procurement");
+  const canQuote = !office && row.status === "sourcing" && has("procurement");
   const showQuotes = row.quotes.length > 0 && !canQuote;
 
   return (
@@ -63,10 +53,10 @@ export default async function PurchaseDetailPage({ params, searchParams }: Props
         <b className="text-navy">{row.no}</b>
         <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold">{PURCHASE_TYPES[row.type].label}</span>
       </div>
-      {saved && <Notice>Хүсэлт илгээгдлээ. Ахлах инженер хянаж шийдвэрлэнэ.</Notice>}
+      {saved && <Notice>Хүсэлт илгээгдлээ. {flow.reviewerLabel} хянаж шийдвэрлэнэ.</Notice>}
 
       <Panel>
-        <Track steps={PURCHASE_STEPS} current={current} stopped={stopped} />
+        <Track steps={[...flow.steps]} current={current} stopped={stopped} />
         <InfoGrid>
           <Info label="Хүсэлт гаргасан">{names[row.created_by]}</Info>
           <Info label="Огноо">{fmtDateTime(row.created_at)}</Info>
@@ -147,14 +137,14 @@ export default async function PurchaseDetailPage({ params, searchParams }: Props
 
       {/* ---------- Шийдвэрийн хэсэг: тухайн шатны хариуцагчид харагдана ---------- */}
 
-      {row.status === "review" && has("senior") && (
+      {row.status === "review" && has(flow.reviewer) && (
         <ActionForm action={actOnPurchase} className="rounded-card border-2 border-blue bg-white p-5 md:p-7">
           <input type="hidden" name="id" value={row.id} />
-          <h2 className="text-lg font-extrabold text-navy">Ахлах инженерийн шийдвэр</h2>
+          <h2 className="text-lg font-extrabold text-navy">{flow.reviewerLabel}ийн шийдвэр</h2>
           <NoteField placeholder="Буцаах, татгалзах бол шалтгааныг заавал бичнэ" />
           <div className="flex flex-wrap gap-3">
             <SubmitButton value="approve" tone="ok">
-              Батлах, худалдан авалтад шилжүүлэх
+              {office ? "Батлах, захиралд илгээх" : "Батлах, худалдан авалтад шилжүүлэх"}
             </SubmitButton>
             <SubmitButton value="return" tone="warn">
               Засварт буцаах
@@ -184,7 +174,7 @@ export default async function PurchaseDetailPage({ params, searchParams }: Props
               Батлах, захиалга өгөх
             </SubmitButton>
             <SubmitButton value="ceo_back" tone="warn">
-              Судалгаанд буцаах
+              {office ? "Хүний нөөцөд буцаах" : "Судалгаанд буцаах"}
             </SubmitButton>
             <SubmitButton value="reject" tone="danger">
               Татгалзах
@@ -193,7 +183,7 @@ export default async function PurchaseDetailPage({ params, searchParams }: Props
         </ActionForm>
       )}
 
-      {row.status === "ordered" && has("procurement") && (
+      {row.status === "ordered" && has(flow.buyer) && (
         <ActionForm action={actOnPurchase} className="rounded-card border-2 border-blue bg-white p-5 md:p-7">
           <input type="hidden" name="id" value={row.id} />
           <h2 className="text-lg font-extrabold text-navy">Бараа хүлээлцэх</h2>
@@ -210,7 +200,7 @@ export default async function PurchaseDetailPage({ params, searchParams }: Props
         <ActionForm action={actOnPurchase} className="rounded-card border border-ph bg-white p-5 md:p-7">
           <input type="hidden" name="id" value={row.id} />
           <h2 className="text-lg font-extrabold text-navy">
-            {row.status === "returned" ? "Засварт буцаагдсан. Доорх түүхээс тайлбарыг уншаад засна уу." : "Ахлах инженерийн хяналтыг хүлээж байна"}
+            {row.status === "returned" ? "Засварт буцаагдсан. Доорх түүхээс тайлбарыг уншаад засна уу." : `${flow.reviewerLabel}ийн хяналтыг хүлээж байна`}
           </h2>
           <div className="flex flex-wrap gap-3">
             <Link href={`/dotood/hudaldan-avalt/shine?edit=${row.id}`} className={buttonClass({ size: "sm" })}>

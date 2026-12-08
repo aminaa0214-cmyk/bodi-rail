@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 
 const nav = [
   { href: "/dotood", label: "Нүүр", exact: true },
+  { href: "/dotood/tsag", label: "Цаг бүртгэл" },
   { href: "/dotood/hudaldan-avalt", label: "Худалдан авалт" },
   { href: "/dotood/amralt", label: "Ээлжийн амралт" },
 ];

@@ -130,7 +130,7 @@ export function PurchaseForm({ initial }: { initial?: PurchaseRow }) {
       </Panel>
 
       <div>
-        <SubmitButton>{initial ? "Засаад дахин илгээх" : "Ахлах инженерт илгээх"}</SubmitButton>
+        <SubmitButton>{initial ? "Засаад дахин илгээх" : office ? "Хүний нөөцөд илгээх" : "Ахлах инженерт илгээх"}</SubmitButton>
       </div>
     </ActionForm>
   );
