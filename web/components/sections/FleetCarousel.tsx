@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import type { FleetSlide } from "@/content/fleet";
 import { ButtonLink } from "@/components/ui/Button";
+import { LinkArrow } from "@/components/ui/LinkArrow";
 import { cn } from "@/lib/cn";
 
 const SLIDE_SHADE =
@@ -56,11 +57,12 @@ export function FleetCarousel({ slides }: { slides: FleetSlide[] }) {
             <span className="relative z-[2] text-sm font-semibold text-white">{slide.tag}</span>
             <div className="relative z-[2] flex flex-col gap-4">
               <h3 className="text-[26px] font-extrabold text-white md:text-4xl">{slide.title}</h3>
-              <div className="flex flex-wrap gap-3">
+              {/* Гол үйлдэл — цэнхэр товч, дэлгэрэнгүй — «Дэлгэрэнгүй →» холбоос (сайт даяар нэг хэв маяг) */}
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <ButtonLink href={slide.rentHref}>Түрээслэх</ButtonLink>
-                <ButtonLink href={slide.moreHref} variant="white">
+                <LinkArrow href={slide.moreHref} className="self-auto text-white hover:text-white hover:underline">
                   Дэлгэрэнгүй
-                </ButtonLink>
+                </LinkArrow>
               </div>
             </div>
           </div>

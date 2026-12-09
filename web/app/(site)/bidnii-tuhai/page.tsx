@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
-import { ButtonLink } from "@/components/ui/Button";
+import { LinkArrow } from "@/components/ui/LinkArrow";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { SectionHead } from "@/components/ui/SectionHead";
@@ -25,9 +25,7 @@ export default function AboutPage() {
       <Section id="about">
         <AboutIntro
           action={
-            <ButtonLink href="/uil-ajillagaa" variant="dark" className="self-start">
-              Үйл ажиллагаатай танилцах →
-            </ButtonLink>
+            <LinkArrow href="/uil-ajillagaa">Үйл ажиллагаатай танилцах</LinkArrow>
           }
         />
       </Section>
