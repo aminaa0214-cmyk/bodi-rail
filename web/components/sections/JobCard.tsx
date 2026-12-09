@@ -24,7 +24,14 @@ function List({ title, items }: { title: string; items: string[] }) {
 export function JobCard({ job }: { job: Job }) {
   return (
     <article className="flex h-full flex-col gap-3 rounded-card border border-ph bg-white p-6">
-      <Tag>{job.tag}</Tag>
+      {/* Сайтад зөвхөн нийтлэгдсэн (нээлттэй) зар харагддаг тул статус үргэлж «Нээлттэй» */}
+      <div className="flex items-start justify-between gap-3">
+        <Tag>{job.tag}</Tag>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#e6f6ec] px-2.5 py-1 text-xs font-semibold text-[#1b7a3d]">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-[#22a04b]" />
+          Нээлттэй
+        </span>
+      </div>
       <h3 className="text-xl font-bold">{job.title}</h3>
       <dl className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-sm">
         <dt className="text-muted">Ажлын цаг</dt>

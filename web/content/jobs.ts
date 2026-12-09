@@ -4,11 +4,13 @@
  */
 
 export type Benefit = { icon: BenefitIcon; title: string; text: string };
-export type BenefitIcon = "trophy" | "wallet" | "meal" | "clock" | "growth" | "team";
+export type BenefitIcon = "trophy" | "wallet" | "health" | "shield" | "meal" | "clock" | "growth" | "team";
 
 export const benefits: Benefit[] = [
   { icon: "trophy", title: "Гүйцэтгэлийн урамшуулал", text: "Улирал бүр гүйцэтгэлийн үр дүнгийн урамшуулал олгоно." },
-  { icon: "wallet", title: "Тэтгэврийн хуримтлал", text: "Сар бүр Ард тэтгэврийн хуримтлалын санд 100,000₮-ийн хамтын хадгаламж." },
+  { icon: "wallet", title: "Тэтгэврийн хуримтлал", text: "Сар бүр Ард тэтгэврийн хуримтлалын санд 200.000₮-ийн хамтын хадгаламж." },
+  { icon: "health", title: "Урьдчилан сэргийлэх үзлэг", text: "Жил бүр эрүүл мэндийн урьдчилан сэргийлэх үзлэгт хамруулдаг." },
+  { icon: "shield", title: "Эрүүл мэндийн даатгал", text: "Эрүүл мэндийн амар даатгалд хамруулдаг." },
   { icon: "meal", title: "Өдрийн хоолны мөнгө", text: "Өдрийн хоолны мөнгийг цалин дээр нэмж олгоно." },
   { icon: "clock", title: "Уян хатан цаг", text: "Ажлын онцлогт тохирсон цагийн уян хатан нөхцөл." },
   { icon: "growth", title: "Өсөн дэвших боломж", text: "Мэргэжлээрээ хөгжиж, карьераа ахиулах боломж." },
