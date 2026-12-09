@@ -66,8 +66,8 @@ export const mainNav: NavItem[] = [
 ];
 
 export const social = [
-  { label: "Facebook", short: "FB", href: "#" },
-  { label: "Instagram", short: "IG", href: "#" },
-  { label: "LinkedIn", short: "IN", href: "#" },
-  { label: "YouTube", short: "YT", href: "#" },
+  { label: "Facebook", network: "facebook", href: "#" },
+  { label: "Instagram", network: "instagram", href: "#" },
+  { label: "LinkedIn", network: "linkedin", href: "#" },
+  { label: "YouTube", network: "youtube", href: "#" },
 ] as const;

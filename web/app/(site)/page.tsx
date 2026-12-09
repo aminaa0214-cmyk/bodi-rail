@@ -1,12 +1,11 @@
 import Image from "next/image";
 import { Hero } from "@/components/layout/Hero";
 import { AutoGrid } from "@/components/ui/AutoGrid";
-import { ButtonLink } from "@/components/ui/Button";
-import { Card, CardText, CardTitle } from "@/components/ui/Card";
+import { Card, CardText, CardTitle, stretchedLink } from "@/components/ui/Card";
+import { cn } from "@/lib/cn";
 import { Container } from "@/components/ui/Container";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { LinkArrow } from "@/components/ui/LinkArrow";
-import { Pill } from "@/components/ui/Pill";
 import { Section } from "@/components/ui/Section";
 import { SectionHead } from "@/components/ui/SectionHead";
 import { AboutIntro } from "@/components/sections/AboutIntro";
@@ -28,18 +27,16 @@ export default async function HomePage() {
       {/* Бидний тухай */}
       <Section id="about">
         <AboutIntro
-          action={
-            <ButtonLink href="/bidnii-tuhai" variant="dark" className="self-start">
-              Дэлгэрэнгүй →
-            </ButtonLink>
-          }
+          short
+          action={<LinkArrow href="/bidnii-tuhai">Дэлгэрэнгүй</LinkArrow>}
         />
       </Section>
 
       {/* Үйл ажиллагаа */}
       <Section tone="soft">
-        <Container className="mb-10 flex justify-center">
-          <Pill>Үйл ажиллагаа</Pill>
+        {/* Хэсэг бүр голлосон нэг том гарчигтай (Law of Similarity) */}
+        <Container>
+          <SectionHead align="center" title="Үйл ажиллагаа" />
         </Container>
         {/* Картууд (offerings, section = home) толгой цэсний дэд цэсний дарааллаар. Энгийн Container-оос өргөн, намхан.
             Нэг эгнээнд 3 (жижиг дэлгэцэнд 2), сүүлийн эгнээ голлож байрлана. */}
@@ -47,6 +44,7 @@ export default async function HomePage() {
           {services.map((service) => (
             <Card
               key={service.id}
+              interactive={Boolean(service.href)}
               media={
                 service.image ? (
                   <Image
@@ -55,10 +53,10 @@ export default async function HomePage() {
                     width={1408}
                     height={768}
                     sizes="(max-width: 900px) 100vw, 500px"
-                    className="h-[170px] w-full bg-white object-contain"
+                    className="h-[200px] w-full object-cover"
                   />
                 ) : (
-                  <ImagePlaceholder label={service.placeholder} className="h-[170px]" />
+                  <ImagePlaceholder label={service.placeholder} className="h-[200px]" />
                 )
               }
               className="[&>div]:gap-2 [&>div]:px-6 [&>div]:pt-4 [&>div]:pb-6"
@@ -68,7 +66,7 @@ export default async function HomePage() {
                 <p className="line-clamp-2">{service.lines.join(" ")}</p>
               </CardText>
               {service.href && (
-                <LinkArrow href={service.href} className="mt-auto">
+                <LinkArrow href={service.href} className={cn("mt-auto", stretchedLink)}>
                   Дэлгэрэнгүй
                 </LinkArrow>
               )}
@@ -82,7 +80,6 @@ export default async function HomePage() {
         <Container>
           <SectionHead
             align="center"
-            pill="Хүчин чадал"
             title="Манай хөдлөх бүрэлдэхүүн"
             description="Гол замын зүтгүүр, тавцант болон хагас вагон, чингэлэг өргөгч, салбар зам, сэлбэгийн агуулах"
           />
@@ -92,7 +89,7 @@ export default async function HomePage() {
 
 
       {/* Хамтрагчид */}
-      <Section id="partners" padding="pt-[72px] pb-16 md:pt-28">
+      <Section id="partners" tone="soft">
         <Container>
           <SectionHead align="center" title="Хамтран ажилладаг байгууллагууд" />
           <div className="flex flex-wrap gap-8">
@@ -103,7 +100,7 @@ export default async function HomePage() {
       </Section>
 
       {/* Ажлын байр / Үнийн санал */}
-      <Section padding="pb-[72px] md:pb-28">
+      <Section>
         <Container className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,480px),1fr))] gap-6">
           <PromoCard
             title="Нээлттэй ажлын байр"
@@ -135,16 +132,17 @@ export default async function HomePage() {
       {/* Мэдээ */}
       <Section id="news" tone="soft">
         <Container>
-          <SectionHead title="Онцлох мэдээ" action={
-              <LinkArrow href="/medee" className="self-auto">
-                Бүгдийг үзэх
-              </LinkArrow>
-            } />
+          <SectionHead align="center" title="Онцлох мэдээ" />
           <AutoGrid>
             {news.slice(0, 3).map((article) => (
               <NewsCard key={article.slug} article={article} />
             ))}
           </AutoGrid>
+          <div className="mt-10 flex justify-center">
+            <LinkArrow href="/medee" className="self-auto">
+              Бүгдийг үзэх
+            </LinkArrow>
+          </div>
         </Container>
       </Section>
     </>

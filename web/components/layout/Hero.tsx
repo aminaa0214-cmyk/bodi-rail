@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
+import { LinkArrow } from "@/components/ui/LinkArrow";
 import { Rule } from "@/components/ui/Rule";
 
 /**
@@ -31,14 +32,14 @@ export function Hero() {
             Төмөр замын ачаа тээвэр, зүтгүүр, вагон, сэлбэгийн нийлүүлэлт, хөдлөх бүрэлдэхүүний түрээс, ТЭ33АС серийн
             зүтгүүрийн засвар үйлчилгээ.
           </p>
-          <div className="flex flex-wrap gap-4 pt-2">
-            <ButtonLink href="/uil-ajillagaa" variant="outline-light" caps>
-              Үйл ажиллагаа
-            </ButtonLink>
-            {/* Цэнхэр товч хөх дэвсгэр дээр уусдаг тул цагаан */}
-            <ButtonLink href="#contact" variant="white" caps>
+          {/* Гол үйлдэл — товч (цэнхэр товч хөх дэвсгэр дээр уусдаг тул энд цагаан), бусад хуудас руу — «… →» холбоос */}
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-2">
+            <ButtonLink href="#contact" variant="white">
               Холбоо барих
             </ButtonLink>
+            <LinkArrow href="/uil-ajillagaa" className="self-auto text-white hover:text-white hover:underline">
+              Үйл ажиллагаа
+            </LinkArrow>
           </div>
         </div>
       </Container>

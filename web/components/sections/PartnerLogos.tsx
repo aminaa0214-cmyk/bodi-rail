@@ -22,7 +22,8 @@ export function LogoGrid({ partners, className }: { partners: Partner[]; classNa
 
 export function PartnerGroup({ label, partners }: { label: string; partners: Partner[] }) {
   return (
-    <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-4">
+    // Бүлэг бүр өөрийн самбартай (Common Region) тул дотоод, гадаад хамтрагчид тусдаа бүлэг болж харагдана
+    <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-4 rounded-3xl bg-white p-6 shadow-[0_2px_14px_rgba(0,0,0,.05)]">
       <div className="text-sm font-bold uppercase tracking-[.08em] text-muted">{label}</div>
       <LogoGrid partners={partners} />
     </div>

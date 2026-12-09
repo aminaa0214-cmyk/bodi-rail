@@ -3,6 +3,7 @@ import Link from "next/link";
 import { contact, mainNav, site, social } from "@/content/site";
 import { Container } from "@/components/ui/Container";
 import { Brand } from "./Brand";
+import { SocialIcon } from "./SocialIcon";
 
 export function SiteFooter() {
   return (
@@ -18,9 +19,9 @@ export function SiteFooter() {
                   key={s.label}
                   href={s.href}
                   aria-label={s.label}
-                  className="flex size-11 items-center justify-center rounded-full border border-white/25 bg-white/6 text-xs font-bold text-white no-underline hover:text-white"
+                  className="flex size-11 items-center justify-center rounded-full border border-white/25 bg-white/6 text-white no-underline hover:bg-white/15 hover:text-white"
                 >
-                  {s.short}
+                  <SocialIcon network={s.network} className="size-[18px]" />
                 </a>
               ))}
             </div>
@@ -49,26 +50,9 @@ export function SiteFooter() {
             </ContactItem>
             <ContactItem label="Хаяг">{contact.address}</ContactItem>
             <ContactItem label="Цагийн хуваарь">{contact.hours}</ContactItem>
+            {/* Газрын зураг хаягийнхаа шууд доор (Law of Proximity) */}
+            <FooterMap />
           </div>
-        </div>
-
-        <div className="relative h-[140px] w-full max-w-[640px] overflow-hidden rounded-2xl bg-[#1b3358]">
-          <iframe
-            src={contact.map.embed}
-            title={contact.map.title}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            allowFullScreen
-            className="block size-full border-0"
-          />
-          <a
-            href={contact.map.link}
-            target="_blank"
-            rel="noopener"
-            className="absolute right-3 bottom-3 inline-flex min-h-11 items-center rounded-lg bg-white px-4 text-sm font-semibold text-navy no-underline shadow-[0_2px_8px_rgba(0,0,0,.2)]"
-          >
-            Google Maps дээр нээх ↗
-          </a>
         </div>
 
         <div className="flex flex-wrap justify-between gap-3 border-t border-white/15 pt-6 text-[12px] text-[#a9bcd4]">
@@ -84,6 +68,29 @@ export function SiteFooter() {
         </div>
       </Container>
     </footer>
+  );
+}
+
+function FooterMap() {
+  return (
+    <div className="relative mt-1 h-[160px] w-full overflow-hidden rounded-2xl bg-[#1b3358]">
+      <iframe
+        src={contact.map.embed}
+        title={contact.map.title}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+        className="block size-full border-0"
+      />
+      <a
+        href={contact.map.link}
+        target="_blank"
+        rel="noopener"
+        className="absolute right-3 bottom-3 inline-flex min-h-11 items-center rounded-lg bg-white px-4 text-sm font-semibold text-navy no-underline shadow-[0_2px_8px_rgba(0,0,0,.2)]"
+      >
+        Google Maps дээр нээх ↗
+      </a>
+    </div>
   );
 }
 
