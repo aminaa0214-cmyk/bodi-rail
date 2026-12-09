@@ -483,7 +483,7 @@ export default function StyleguidePage() {
             <Stats
               size="md"
               items={[
-                { value: "3 сая тн", label: "ТТ–ГС чиглэл" },
+                { value: "200.000 тн", label: "Тээвэрлэсэн ачаа" },
                 { value: "ТТ → ГС", label: "Урт утга", small: true },
               ]}
             />

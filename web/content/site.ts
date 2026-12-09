@@ -1,5 +1,7 @@
 /** Сайт даяар давтагддаг мэдээлэл: холбоо барих, цэс, сошиал. */
 
+import { activities, activityHref } from "./activities";
+
 export const site = {
   name: "Бодь Рэйл ХХК",
   brand: "BODI RAIL",
@@ -30,14 +32,37 @@ export type NavItem = {
   href: string;
   /** Энэ замаар эхэлсэн хуудсанд цэс идэвхтэй харагдана. */
   activePrefix?: string;
+  /** Дэд цэс: толгой цэсэнд курсор очиход доош сунаж харагдана. */
+  children?: { label: string; href: string }[];
 };
 
-/** Толгой цэс. Footer-ийн "Цэс" багана ч эндээс уншина. */
+/** Толгой цэс. Footer-ийн "Цэс" багана ч эндээс уншина (дэд цэсгүйгээр). */
 export const mainNav: NavItem[] = [
-  { label: "Бидний тухай", href: "/#about" },
-  { label: "Үйл ажиллагаа", href: "/uil-ajillagaa", activePrefix: "/uil-ajillagaa" },
+  {
+    label: "Бидний тухай",
+    href: "/bidnii-tuhai",
+    activePrefix: "/bidnii-tuhai",
+    children: [
+      { label: "Товч танилцуулга", href: "/bidnii-tuhai" },
+      { label: "Эрхэм зорилго, алсын хараа", href: "/bidnii-tuhai/erhem-zorilgo" },
+    ],
+  },
+  {
+    label: "Үйл ажиллагаа",
+    href: "/uil-ajillagaa",
+    activePrefix: "/uil-ajillagaa",
+    children: activities.map((a) => ({ label: a.title, href: activityHref(a.slug) })),
+  },
   { label: "Мэдээ", href: "/medee", activePrefix: "/medee" },
-  { label: "Хүний нөөц", href: "/hunii-nuuts", activePrefix: "/hunii-nuuts" },
+  {
+    label: "Хүний нөөц",
+    href: "/hunii-nuuts",
+    activePrefix: "/hunii-nuuts",
+    children: [
+      { label: "Ажлын байрны зар", href: "/hunii-nuuts#jobs" },
+      { label: "Анкет бөглөх", href: "/hunii-nuuts#apply" },
+    ],
+  },
 ];
 
 export const social = [

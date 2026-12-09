@@ -21,9 +21,8 @@ export function PageHero({ title, breadcrumb, description, normalCase, children 
   const crumbs: Crumb[] = [{ label: "Нүүр", href: "/" }, ...breadcrumb];
 
   return (
-    // Толгой цэсний ард орохоор дээш татсан (-mt-28), тиймээс дээд зай нь цэсний өндрийг багтаана
-    <section className="-mt-28 bg-ocean-gradient pb-[72px] text-white">
-      <Container className="flex flex-col gap-4 pt-[184px]">
+    <section className="bg-ocean-gradient pb-[72px] text-white">
+      <Container className="flex flex-col gap-4 pt-[72px]">
         <nav aria-label="Байршил" className="flex flex-wrap gap-2 text-sm text-white/75">
           {crumbs.map((crumb, i) => (
             <span key={crumb.label} className="flex gap-2">

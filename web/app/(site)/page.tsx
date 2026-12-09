@@ -6,20 +6,16 @@ import { Card, CardText, CardTitle } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { LinkArrow } from "@/components/ui/LinkArrow";
+import { Pill } from "@/components/ui/Pill";
 import { Section } from "@/components/ui/Section";
 import { SectionHead } from "@/components/ui/SectionHead";
-import { Stats } from "@/components/ui/Stats";
+import { AboutIntro } from "@/components/sections/AboutIntro";
 import { FleetCarousel } from "@/components/sections/FleetCarousel";
-import { Licenses } from "@/components/sections/Licenses";
 import { NewsCard } from "@/components/sections/NewsCard";
 import { PartnerGroup } from "@/components/sections/PartnerLogos";
 import { PromoCard } from "@/components/sections/PromoCard";
-import { Split, SplitText } from "@/components/sections/Split";
-import { Timeline } from "@/components/sections/Timeline";
 import { fleet } from "@/content/fleet";
-import { licenses } from "@/content/licenses";
 import { domesticPartners, foreignPartners } from "@/content/partners";
-import { timeline } from "@/content/timeline";
 import { getNews, getOfferings } from "@/lib/data";
 
 export default async function HomePage() {
@@ -31,97 +27,58 @@ export default async function HomePage() {
 
       {/* Бидний тухай */}
       <Section id="about">
-        <Container>
-          <Split>
-            <Image
-              src="/images/bidnii-tuhai.jpg"
-              alt="ТЭ33АС зүтгүүр нар жаргах үеэр говийн замаар ачаатай галт тэрэг татаж буй нь"
-              width={1365}
-              height={768}
-              sizes="(max-width: 900px) 100vw, 50vw"
-              className="block h-[420px] w-full rounded-3xl object-cover"
-            />
-            <SplitText pill="Бидний тухай" title="Бодь Рэйл ХХК">
-              <p>
-                “Бодь Рэйл” ХХК нь Бодь Группийн хэмжээнд төмөр замын тээвэртэй холбоотой бүх үйл ажиллагааг
-                төвлөрүүлэн гүйцэтгэх зорилгоор 2024 оны 10 дугаар сард “Инкон” ХХК-ийн төмөр замын тээврийн хэлтсийг
-                бие даалгах замаар байгуулагдсан.
-              </p>
-              <p>
-                Бид төмөр замын тээвэрлэлт, засвар үйлчилгээ, тээвэр зуучлалын тусгай зөвшөөрөлтэйгөөр шинэ инновац,
-                технологи нэвтрүүлэн төмөр замын тээврийг үр ашигтай зохион байгуулахыг зорьж ажилладаг.
-              </p>
-              <Stats
-                items={[
-                  { value: "4", label: "Гол замын зүтгүүр" },
-                  { value: "200", label: "Тавцант вагон" },
-                  { value: "100", label: "Хагас вагон" },
-                  { value: "3 сая тн", label: "ТТ–ГС чиглэлд тээвэрлэсэн ачаа" },
-                ]}
-              />
-              <ButtonLink href="/uil-ajillagaa" variant="dark" className="self-start">
-                Үйл ажиллагаатай танилцах →
-              </ButtonLink>
-            </SplitText>
-          </Split>
-        </Container>
-      </Section>
-
-      {/* Тусгай зөвшөөрөл */}
-      <Section id="licenses" padding="pb-[72px] md:pb-28">
-        <Container>
-          <SectionHead
-            pill="Тусгай зөвшөөрөл"
-            title="Тусгай зөвшөөрөл, гэрчилгээ"
-            description="Төмөр замын тээвэрлэлт, хөдлөх бүрэлдэхүүний засвар, тээвэр зуучлалын үйл ажиллагаа эрхлэх тусгай зөвшөөрөлтэй."
-          />
-          <Licenses items={licenses} />
-        </Container>
+        <AboutIntro
+          action={
+            <ButtonLink href="/bidnii-tuhai" variant="dark" className="self-start">
+              Дэлгэрэнгүй →
+            </ButtonLink>
+          }
+        />
       </Section>
 
       {/* Үйл ажиллагаа */}
       <Section tone="soft">
-        <Container>
-          <SectionHead
-            align="center"
-            pill="Үйл ажиллагаа"
-            title="Бидний үйлчилгээ"
-            description="Хөдлөх бүрэлдэхүүний нийлүүлэлт, түрээсээс эхлээд ачаа тээвэр, засвар үйлчилгээ хүртэл төмөр замын цогц үйлчилгээ"
-          />
-          <AutoGrid>
-            {services.map((service) => (
-              <Card
-                key={service.id}
-                media={
-                  service.image ? (
-                    <Image
-                      src={service.image.src}
-                      alt={service.image.alt}
-                      width={1408}
-                      height={768}
-                      sizes="(max-width: 900px) 100vw, 420px"
-                      className="h-[220px] w-full bg-white object-contain"
-                    />
-                  ) : (
-                    <ImagePlaceholder label={service.placeholder} className="h-[220px]" />
-                  )
-                }
-              >
-                <CardTitle>{service.title}</CardTitle>
-                <CardText>
-                  {service.lines.map((line) => (
-                    <p key={line}>{line}</p>
-                  ))}
-                </CardText>
-                {service.href && <LinkArrow href={service.href}>Дэлгэрэнгүй</LinkArrow>}
-              </Card>
-            ))}
-          </AutoGrid>
+        <Container className="mb-10 flex justify-center">
+          <Pill>Үйл ажиллагаа</Pill>
         </Container>
+        {/* Картууд (offerings, section = home) толгой цэсний дэд цэсний дарааллаар. Энгийн Container-оос өргөн, намхан.
+            Нэг эгнээнд 3 (жижиг дэлгэцэнд 2), сүүлийн эгнээ голлож байрлана. */}
+        <div className="mx-auto flex max-w-[1520px] flex-wrap justify-center gap-5 px-6 *:basis-full sm:*:basis-[calc((100%-1.25rem)/2)] lg:*:basis-[calc((100%-2.5rem)/3)]">
+          {services.map((service) => (
+            <Card
+              key={service.id}
+              media={
+                service.image ? (
+                  <Image
+                    src={service.image.src}
+                    alt={service.image.alt}
+                    width={1408}
+                    height={768}
+                    sizes="(max-width: 900px) 100vw, 500px"
+                    className="h-[170px] w-full bg-white object-contain"
+                  />
+                ) : (
+                  <ImagePlaceholder label={service.placeholder} className="h-[170px]" />
+                )
+              }
+              className="[&>div]:gap-2 [&>div]:px-6 [&>div]:pt-4 [&>div]:pb-6"
+            >
+              <CardTitle className="text-xl">{service.title}</CardTitle>
+              <CardText>
+                <p className="line-clamp-2">{service.lines.join(" ")}</p>
+              </CardText>
+              {service.href && (
+                <LinkArrow href={service.href} className="mt-auto">
+                  Дэлгэрэнгүй
+                </LinkArrow>
+              )}
+            </Card>
+          ))}
+        </div>
       </Section>
 
       {/* Хүчин чадал */}
-      <Section>
+      <Section id="fleet">
         <Container>
           <SectionHead
             align="center"
@@ -133,18 +90,11 @@ export default async function HomePage() {
         <FleetCarousel slides={fleet} />
       </Section>
 
-      {/* Бидний туршлага */}
-      <Section tone="dark">
-        <Container>
-          <SectionHead align="center" onDark pill="Бидний туршлага" title="Хийж гүйцэтгэсэн ажлууд" />
-          <Timeline items={timeline} />
-        </Container>
-      </Section>
 
       {/* Хамтрагчид */}
-      <Section padding="pt-[72px] pb-16 md:pt-28">
+      <Section id="partners" padding="pt-[72px] pb-16 md:pt-28">
         <Container>
-          <SectionHead align="center" pill="Хамтрагчид" title="Хамтран ажилладаг байгууллагууд" />
+          <SectionHead align="center" title="Хамтран ажилладаг байгууллагууд" />
           <div className="flex flex-wrap gap-8">
             <PartnerGroup label="Дотоод хамтрагч, түншүүд" partners={domesticPartners} />
             <PartnerGroup label="Гадаад хамтрагч, түншүүд" partners={foreignPartners} />
@@ -168,7 +118,7 @@ export default async function HomePage() {
             }}
           />
           <PromoCard
-            title="Хүсэлт илгээх"
+            title="Үнийн санал, захиалга"
             text="Худалдан авах, түрээслэх, ачаа тээвэрлүүлэх болон бусад үйлчилгээний хүсэлтээ илгээгээрэй."
             cta={{ label: "Хүсэлт илгээх", href: "/uil-ajillagaa#request" }}
             image={{
@@ -185,7 +135,7 @@ export default async function HomePage() {
       {/* Мэдээ */}
       <Section id="news" tone="soft">
         <Container>
-          <SectionHead pill="Мэдээ" title="Онцлох мэдээ" action={
+          <SectionHead title="Онцлох мэдээ" action={
               <LinkArrow href="/medee" className="self-auto">
                 Бүгдийг үзэх
               </LinkArrow>

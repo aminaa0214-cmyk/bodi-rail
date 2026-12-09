@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
 import { AutoGrid } from "@/components/ui/AutoGrid";
-import { Chip } from "@/components/ui/Chip";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { SectionHead } from "@/components/ui/SectionHead";
@@ -26,19 +25,12 @@ export default async function HuniiNuutsPage() {
         title="Хүний нөөц"
         breadcrumb={[{ label: "Хүний нөөц" }]}
         description="Бодь Рэйлийн багт нэгдэж, төмөр замын салбарт карьераа хөгжүүлээрэй. Нээлттэй ажлын байрнаас сонгоод анкетаа онлайнаар бөглөж илгээнэ үү."
-      >
-        <div className="flex flex-wrap gap-2 pt-2">
-          <Chip href="#apply" primary>
-            Анкет бөглөх
-          </Chip>
-          <Chip href="#jobs">Нээлттэй ажлын байр</Chip>
-        </div>
-      </PageHero>
+      />
 
-      {/* Нээлттэй ажлын байр */}
+      {/* Ажлын байрны зар */}
       <Section id="jobs" padding="py-24">
         <Container>
-          <SectionHead pill="Нээлттэй ажлын байр" title="Бид дараах ажлын байранд ажилтан хайж байна" />
+          <SectionHead title="Бид дараах ажлын байранд ажилтан хайж байна" />
           <AutoGrid min={260} className="items-start">
             {jobs.map((job) => (
               <JobCard key={job.title} job={job} />
@@ -63,8 +55,7 @@ export default async function HuniiNuutsPage() {
       <Section id="apply" tone="soft" padding="py-24">
         <Container>
           <SectionHead
-            pill="Анкет"
-            title="Онлайн анкет бөглөх"
+            title="Анкет бөглөх"
             description={
               <>
                 Бүрэн гүйцэт, үнэн зөв бөглөнө үү. <span className="text-[#c62828]">*</span> тэмдэглэсэн талбарыг заавал

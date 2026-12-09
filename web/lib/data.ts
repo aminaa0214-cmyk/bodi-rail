@@ -1,7 +1,7 @@
 /**
  * Сайтын агуулгыг Supabase-аас уншина. Агуулгыг Supabase dashboard → Table Editor дээр засна:
  * - jobs: нээлттэй ажлын байр (анкетын "Албан тушаал" сонголт мөн эндээс)
- * - offerings: картууд (section: home = нүүр хуудас, sale = Худалдаа, rental = Түрээс)
+ * - offerings: картууд (section: home = нүүр хуудас, sale = Худалдаа (сэлбэг багтана), rental = Түрээс)
  * - news: мэдээ (/medee/<slug>)
  * Өөрчлөлт сайтад CONTENT_REVALIDATE_SECONDS (60 секунд) дотор гарна.
  */

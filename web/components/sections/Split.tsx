@@ -20,7 +20,8 @@ export function Split({ reverse, className, children }: { reverse?: boolean; cla
 
 type SplitTextProps = {
   pill?: string;
-  title: string;
+  /** Хуудасны толгойд гарчиг байгаа үед орхиж болно */
+  title?: string;
   className?: string;
   children?: React.ReactNode;
 };
@@ -34,7 +35,7 @@ export function SplitText({ pill, title, className, children }: SplitTextProps) 
       )}
     >
       {pill && <Pill>{pill}</Pill>}
-      <h2 className="text-[28px] font-extrabold md:text-4xl">{title}</h2>
+      {title && <h2 className="text-[28px] font-extrabold md:text-4xl">{title}</h2>}
       {children}
     </div>
   );

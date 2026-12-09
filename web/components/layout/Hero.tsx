@@ -5,11 +5,11 @@ import { Rule } from "@/components/ui/Rule";
 
 /**
  * Нүүр хуудасны том баннер: зүтгүүрийн зураг бүтэн дэвсгэр, зүүн талаас цайвар хөх бүрхүүл.
- * Толгой цэсний ард орохоор дээш татсан (-mt-28), цэс тунгалаг дэвсгэртэй.
+ * Цагаан толгой цэсний шууд доороос эхэлнэ.
  */
 export function Hero() {
   return (
-    <section className="relative isolate -mt-28 overflow-hidden text-white">
+    <section className="relative isolate overflow-hidden text-white">
       <Image
         src="/images/te33ac-1002.webp"
         alt="Бодь Рэйлийн Evolution ТЭ33АС-1002 зүтгүүр ачааны галт тэргийг татаж буй нь"
@@ -23,7 +23,7 @@ export function Hero() {
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(9,94,166,.88)_0%,rgba(11,110,184,.72)_100%)] md:bg-[linear-gradient(90deg,rgba(9,94,166,.94)_0%,rgba(9,94,166,.82)_34%,rgba(11,110,184,.35)_62%,rgba(11,110,184,0)_85%)]"
       />
-      <Container className="flex min-h-[600px] flex-col justify-center gap-6 pt-40 pb-24 md:min-h-[720px]">
+      <Container className="flex min-h-[520px] flex-col justify-center gap-6 py-20 md:min-h-[620px]">
         <div className="flex max-w-[600px] flex-col gap-6">
           <h1 className="text-[34px] leading-[1.1] font-extrabold uppercase md:text-[48px]">Тээвэр логистикийн компани</h1>
           <Rule />
