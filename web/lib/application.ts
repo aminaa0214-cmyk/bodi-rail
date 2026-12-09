@@ -47,7 +47,14 @@ export type PartItem =
   | { kind: "group"; group: GroupDef }
   | { kind: "choice"; title?: string; choice: ChoiceDef };
 
-export type PartDef = { legend: string; items: PartItem[] };
+/** step: маягтын хэдэн дэх алхамд харагдах (0-ээс, APPLICATION_STEPS-ийн индекс) */
+export type PartDef = { legend: string; step: number; items: PartItem[] };
+
+/**
+ * Маягтыг алхам алхмаар бөглүүлнэ. Сүүлийн алхамд хавсралт, баталгаажуулалт мөн орно.
+ * Хэсгийг өөр алхам руу зөөх бол applicationParts-ийн step-ийг өөрчилнө.
+ */
+export const APPLICATION_STEPS = ["Ажлын байр, хувийн мэдээлэл", "Боловсрол, туршлага", "Гэр бүл, бусад", "Зорилго, илгээх"] as const;
 
 const LEVELS = ["Анхан", "Дунд", "Ахисан"] as const;
 const YES_NO = ["Үгүй", "Тийм"] as const;
@@ -92,6 +99,7 @@ const person: FieldDef[] = [
 export const applicationParts: PartDef[] = [
   {
     legend: "Ажлын байр",
+    step: 0,
     items: [
       {
         kind: "fields",
@@ -110,6 +118,7 @@ export const applicationParts: PartDef[] = [
   },
   {
     legend: "1. Үндсэн мэдээлэл",
+    step: 0,
     items: [
       {
         kind: "fields",
@@ -129,6 +138,7 @@ export const applicationParts: PartDef[] = [
   },
   {
     legend: "2. Боловсрол, ур чадвар",
+    step: 1,
     items: [
       {
         kind: "fields",
@@ -214,6 +224,7 @@ export const applicationParts: PartDef[] = [
   },
   {
     legend: "3. Ажлын туршлага",
+    step: 1,
     items: [
       {
         kind: "group",
@@ -246,6 +257,7 @@ export const applicationParts: PartDef[] = [
   },
   {
     legend: "4. Гэр бүлийн байдал",
+    step: 2,
     items: [
       { kind: "fields", fields: [{ name: "family_size", label: "4.1 Ам бүлийн тоо", type: "number" }] },
       { kind: "group", group: { key: "family", title: "4.2 Гэр бүлийн байдал", hint: "зөвхөн хамт амьдарч байгаа хүмүүс", addLabel: "Хүн нэмэх", fields: person } },
@@ -255,6 +267,7 @@ export const applicationParts: PartDef[] = [
   },
   {
     legend: "5. Хувь хүний онцлог",
+    step: 2,
     items: [
       {
         kind: "group",
@@ -286,6 +299,7 @@ export const applicationParts: PartDef[] = [
   },
   {
     legend: "6. Бусад",
+    step: 2,
     items: [
       {
         kind: "fields",
@@ -306,22 +320,8 @@ export const applicationParts: PartDef[] = [
         ],
       },
       {
-        kind: "group",
-        group: {
-          key: "loan",
-          title: "6.3 Зээлийн мэдээлэл",
-          addLabel: "Зээл нэмэх",
-          fields: [
-            { name: "type", label: "Зээлийн төрөл" },
-            { name: "balance", label: "Үлдэгдэл" },
-            { name: "end", label: "Дуусах хугацаа", type: "month" },
-            { name: "note", label: "Тайлбар" },
-          ],
-        },
-      },
-      {
         kind: "choice",
-        title: "6.4 Жолооны үнэмлэх",
+        title: "6.3 Жолооны үнэмлэх",
         choice: { name: "license_class", label: "Жолооны үнэмлэхний ангилал", kind: "checkbox", options: ["A", "B", "C", "D", "E", "M"] },
       },
       { kind: "fields", fields: [{ name: "driver_since", label: "Жолооч болсон он", placeholder: "Жишээ: 2015", pattern: "(19|20)[0-9]{2}", inputMode: "numeric" }] },
@@ -329,6 +329,7 @@ export const applicationParts: PartDef[] = [
   },
   {
     legend: "7. Таны зорилго",
+    step: 3,
     items: [
       {
         kind: "fields",
