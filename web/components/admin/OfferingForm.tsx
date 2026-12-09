@@ -19,8 +19,8 @@ export type OfferingRow = {
 };
 
 export const SECTIONS = [
-  { value: "rental", label: "Түрээс (Үйлчилгээ хуудас)" },
-  { value: "sale", label: "Худалдаа (Худалдаа хуудас)" },
+  { value: "rental", label: "Хөдлөх бүрэлдэхүүн түрээс" },
+  { value: "sale", label: "Хөдлөх бүрэлдэхүүн, сэлбэг худалдаа" },
   { value: "home", label: "Нүүр хуудас — Бидний үйлчилгээ" },
 ];
 
@@ -51,7 +51,7 @@ export function OfferingForm({ offering, section }: { offering?: OfferingRow; se
           defaultValue={offering?.details.join("\n")}
           hint="Мөр бүрт нэг үзүүлэлт, жагсаалтаар харагдана. Жишээ: Даац: 72 т"
         />
-        <Input label="“Дэлгэрэнгүй” холбоос" name="href" defaultValue={offering?.href} hint="Зөвхөн нүүр хуудасны картад. Жишээ: /uil-ajillagaa#rent" />
+        <Input label="“Дэлгэрэнгүй” холбоос" name="href" defaultValue={offering?.href} hint="Зөвхөн нүүр хуудасны картад. Жишээ: /uil-ajillagaa/turees" />
         <Checkbox label="Сайтад харуулах" name="is_active" defaultChecked={offering?.is_active ?? true} />
       </Panel>
 

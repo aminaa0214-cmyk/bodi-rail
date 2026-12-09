@@ -18,7 +18,7 @@ export const fleet: FleetSlide[] = [
     image: "/images/huchin-chadal.jpg",
     label: "Бодь Рэйлийн ТЭ33АС-1001, 1002, 1004 зүтгүүрүүд өртөөнд зэрэгцэн зогсож буй нь",
     position: "center 60%",
-    rentHref: "/uil-ajillagaa#rent",
+    rentHref: "/uil-ajillagaa/turees",
     moreHref: "#",
   },
   {
@@ -27,7 +27,7 @@ export const fleet: FleetSlide[] = [
     image: "/images/tavtsant-vagon.jpg",
     label: "Чингэлэг ачсан RM RAIL 13-1258-01 загварын тавцант вагон",
     position: "center 58%",
-    rentHref: "/uil-ajillagaa#rent",
+    rentHref: "/uil-ajillagaa/turees",
     moreHref: "#",
   },
   {
@@ -36,7 +36,7 @@ export const fleet: FleetSlide[] = [
     image: "/images/chingeleg-urguguch.webp",
     label: "Чингэлэг өргөж буй чингэлэг өргөгч машин",
     position: "center 45%",
-    rentHref: "/uil-ajillagaa#rent",
+    rentHref: "/uil-ajillagaa/turees",
     moreHref: "#",
   },
 ];

@@ -33,7 +33,7 @@
 @layer base {
   /* Тогтмол цэсний доор #about гэх мэт хэсгийн гарчиг нуугдахгүй байх */
   html {
-    scroll-padding-top: 7rem;
+    scroll-padding-top: 5.5rem;
   }
   body {
     @apply bg-white leading-normal text-navy;

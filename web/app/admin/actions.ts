@@ -46,7 +46,16 @@ function images(fd: FormData, name: string) {
 const PUBLIC_PAGES = {
   news: ["/", "/medee", "/medee/[slug]"],
   jobs: ["/hunii-nuuts"],
-  offerings: ["/", "/uil-ajillagaa"],
+  // Хүсэлтийн маягтын сонголт ч offerings-оос тул Үйл ажиллагааны бүх хуудас
+  offerings: [
+    "/",
+    "/uil-ajillagaa",
+    "/uil-ajillagaa/teever",
+    "/uil-ajillagaa/hudaldaa",
+    "/uil-ajillagaa/turees",
+    "/uil-ajillagaa/zasvar",
+    "/uil-ajillagaa/zovloh",
+  ],
 } as const;
 
 function publish(table: keyof typeof PUBLIC_PAGES) {

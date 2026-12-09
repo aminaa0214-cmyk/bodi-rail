@@ -6,7 +6,7 @@ import { getOfferings } from "@/lib/data";
 import { REQUEST_ANCHORS, type RequestTopic } from "@/lib/request-topics";
 
 const OTHER_SERVICES = [
-  "ТЭ33АС зүтгүүрийн засвар үйлчилгээ",
+  "Илчит тэрэг засвар үйлчилгээ",
   "Ачаа тээврийн зөвлөх үйлчилгээ",
   "Ачилт, буулгалт",
   "Тээвэр зууч, гаалийн зууч",

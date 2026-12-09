@@ -1,96 +1,36 @@
-"use client";
-
 import Image from "next/image";
-import { useRef, useState } from "react";
 import { LICENSE_IMAGE_SIZE, type License } from "@/content/licenses";
 import { AutoGrid } from "@/components/ui/AutoGrid";
-import { Watermark } from "./Watermark";
 
-const preventMenu = (e: React.MouseEvent) => e.preventDefault();
-
-/** Тусгай зөвшөөрлийн картууд + томоор харах цонх (татаж авах холбоосгүй, усан тэмдэгтэй) */
+/** Тусгай зөвшөөрлийн картууд: жижиг зураг + мэдээлэл (томруулж харах, татаж авах боломжгүй) */
 export function Licenses({ items }: { items: License[] }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const [selected, setSelected] = useState<License | null>(null);
-
-  function open(license: License) {
-    setSelected(license);
-    dialogRef.current?.showModal();
-  }
-
-  function close() {
-    dialogRef.current?.close();
-  }
-
   return (
-    <>
-      <AutoGrid min={380}>
-        {items.map((license) => (
-          <article key={license.number} className="flex items-stretch overflow-hidden rounded-card border border-ph bg-white">
-            <button
-              type="button"
-              onClick={() => open(license)}
-              onContextMenu={preventMenu}
-              aria-label={`${license.title} — томоор харах`}
-              className="group relative block h-[115px] w-[82px] flex-[0_0_82px] cursor-zoom-in self-center overflow-hidden border-r border-ph bg-soft p-0"
-            >
-              <Image
-                src={license.image}
-                alt={license.alt}
-                {...LICENSE_IMAGE_SIZE}
-                sizes="82px"
-                draggable={false}
-                className="protected size-full object-cover object-top"
-              />
-              <span className="absolute inset-x-1 bottom-1 z-[2] rounded-md bg-navy px-1 py-1 text-center text-[10px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                Томруулах
-              </span>
-            </button>
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 p-5">
-              <h3 className="text-[16px] font-bold">{license.title}</h3>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-[12px]">
-                <dt className="text-muted">Олгосон</dt>
-                <dd className="font-semibold">{license.issuer}</dd>
-                <dt className="text-muted">Дугаар</dt>
-                <dd className="font-semibold">{license.number}</dd>
-                <dt className="text-muted">Хугацаа</dt>
-                <dd className="font-semibold">{license.validity}</dd>
-              </dl>
-            </div>
-          </article>
-        ))}
-      </AutoGrid>
-
-      <dialog
-        ref={dialogRef}
-        aria-label="Тусгай зөвшөөрөл"
-        onClick={(e) => e.target === e.currentTarget && close()}
-        onContextMenu={preventMenu}
-        onClose={() => setSelected(null)}
-        className="m-auto max-h-[94vh] w-[min(92vw,760px)] overflow-auto rounded-xl bg-white p-0 backdrop:bg-navy/85"
-      >
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Хаах"
-          className="sticky top-2 z-[3] float-right mt-2 mr-2 -mb-[52px] size-11 rounded-full bg-navy text-lg text-white"
-        >
-          ✕
-        </button>
-        <div className="relative overflow-hidden">
-          {selected && (
+    <AutoGrid min={380}>
+      {items.map((license) => (
+        <article key={license.number} className="flex items-stretch overflow-hidden rounded-card border border-ph bg-white">
+          <div className="h-[115px] w-[82px] flex-[0_0_82px] self-center overflow-hidden border-r border-ph bg-soft">
             <Image
-              src={selected.image}
-              alt={selected.alt}
+              src={license.image}
+              alt={license.alt}
               {...LICENSE_IMAGE_SIZE}
-              sizes="(max-width: 826px) 92vw, 760px"
+              sizes="82px"
               draggable={false}
-              className="protected block h-auto w-full"
+              className="protected size-full object-cover object-top"
             />
-          )}
-          <Watermark />
-        </div>
-      </dialog>
-    </>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 p-5">
+            <h3 className="text-[16px] font-bold">{license.title}</h3>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-[12px]">
+              <dt className="text-muted">Олгосон</dt>
+              <dd className="font-semibold">{license.issuer}</dd>
+              <dt className="text-muted">Дугаар</dt>
+              <dd className="font-semibold">{license.number}</dd>
+              <dt className="text-muted">Хугацаа</dt>
+              <dd className="font-semibold">{license.validity}</dd>
+            </dl>
+          </div>
+        </article>
+      ))}
+    </AutoGrid>
   );
 }

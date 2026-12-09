@@ -9,11 +9,11 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: supabaseImages,
   },
-  // Худалдаа, Үйлчилгээ хуудсыг "Үйл ажиллагаа" болгон нэгтгэсэн. Хуучин холбоосын #rent гэх мэт
-  // хэсгийн нэр хадгалагдана (/uilchilgee#rent → /uil-ajillagaa#rent).
+  // Хуучин Худалдаа, Үйлчилгээ хуудас. /uilchilgee#rent гэх мэт хэсгийн нэр хөтөч дээр хадгалагдаж,
+  // /uil-ajillagaa хуудас (LegacyAnchorRedirect) тухайн дэд хуудас руу шилжүүлнэ.
   async redirects() {
     return [
-      { source: "/hudaldaa", destination: "/uil-ajillagaa#hudaldaa", permanent: true },
+      { source: "/hudaldaa", destination: "/uil-ajillagaa/hudaldaa", permanent: true },
       { source: "/uilchilgee", destination: "/uil-ajillagaa", permanent: true },
     ];
   },
