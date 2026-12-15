@@ -13,6 +13,7 @@ export const ROLES = {
   repair_engineer: "Зүтгүүрийн засварын инженер",
   transport_engineer: "Тээвэр зохион байгуулалтын инженер",
   wagon_engineer: "Вагоны инженер",
+  accountant: "Ерөнхий нягтлан бодогч",
 } as const;
 
 export type Role = keyof typeof ROLES;

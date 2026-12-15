@@ -10,8 +10,10 @@ export const metadata: Metadata = {
 /** Портал (portal.bodirail.mn): байгууллагын ажилтнуудын дотоод систем. */
 export default function PortalRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-soft">
-      <AreaHeader home={portal()} label="Портал" />
+    <div className="min-h-screen bg-soft print:bg-white">
+      <div className="print:hidden">
+        <AreaHeader home={portal()} label="Портал" />
+      </div>
       <main>{children}</main>
     </div>
   );

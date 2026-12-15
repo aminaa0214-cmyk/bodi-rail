@@ -13,8 +13,8 @@ const under = (path: string, sub: string) => path === portal(sub) || path.starts
 export type StaffNavProps = {
   manage: boolean;
   dashboard: boolean;
-  can: { hr: boolean; chain: boolean; purchases: boolean; inquiries: boolean };
-  counts: { sheets: number; purchases: number; leaves: number; inquiries: number; applications: number };
+  can: { hr: boolean; chain: boolean; purchases: boolean; inquiries: boolean; payroll: boolean };
+  counts: { sheets: number; purchases: number; leaves: number; inquiries: number; applications: number; payroll: number };
   pendingTotal: number;
   myReturned: number;
 };
@@ -51,6 +51,9 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
     ...(can.inquiries
       ? [{ href: portal("/huselt"), label: "Харилцагчийн хүсэлт", count: counts.inquiries, active: (p: string) => under(p, "/huselt") }]
       : []),
+    ...(can.payroll
+      ? [{ href: portal("/tsalin-bodolt"), label: "Цалин бодолт", count: counts.payroll, active: (p: string) => under(p, "/tsalin-bodolt") }]
+      : []),
     ...(can.hr
       ? [
           { href: portal("/hunii-noots/ajiltan"), label: "Ажилтны бүртгэл", active: (p: string) => under(p, "/hunii-noots/ajiltan") },
@@ -63,7 +66,7 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
   const reports: Item[] = [{ href: portal("/dashboard/hunii-noots"), label: "Хүний нөөц", active: (p) => under(p, "/dashboard/hunii-noots") }];
 
   return (
-    <nav aria-label="Порталын цэс" className="flex flex-col gap-4 md:sticky md:top-6">
+    <nav aria-label="Порталын цэс" className="flex flex-col gap-4 md:sticky md:top-6 print:hidden">
       <Section title="Хувийн" items={personal} pathname={pathname} tab={tab} />
       {manage && <Section title="Удирдлага" items={management} pathname={pathname} tab={tab} tone="dark" />}
       {dashboard && <Section title="Дашбоард" items={reports} pathname={pathname} tab={tab} tone="ocean" />}

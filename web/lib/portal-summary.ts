@@ -15,9 +15,11 @@ export const portalSummary = cache(async () => {
   const chainRoles = (Object.keys(CHAIN_LABELS) as ChainRole[]).filter((r) => has(r));
   const purchaseReviewer = has("senior") || has("procurement") || has("ceo") || has("hr");
   const hr = has("hr");
+  /** Цалин бодолт: нягтлан бодно, хүний нөөц мэдээлэл оруулна, захирал батална */
+  const payroll = has("accountant") || hr || has("ceo");
   const none = Promise.resolve({ data: [] as never[], count: 0 });
 
-  const [unread, inquiriesAny, inquiriesOpen, purchases, sheets, leaves, applications] = await Promise.all([
+  const [unread, inquiriesAny, inquiriesOpen, purchases, sheets, leaves, applications, payReview] = await Promise.all([
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     // RLS: зөвхөн тухайн ажилтанд эсвэл түүний үүрэгт хуваарилагдсан хүсэлт
     supabase.from("inquiries").select("id", { count: "exact", head: true }),
@@ -26,6 +28,8 @@ export const portalSummary = cache(async () => {
     chainRoles.length ? supabase.from("ts_sheets").select("period_start, status, chain, step").eq("status", "review") : none,
     hr ? supabase.from("leave_requests").select("*").eq("status", "pending").order("created_at") : none,
     hr ? supabase.from("applications").select("id", { count: "exact", head: true }).eq("status", "new") : none,
+    // Захирал батлах цалин
+    has("ceo") ? supabase.from("pay_months").select("month", { count: "exact", head: true }).eq("status", "review") : none,
   ]);
 
   const openPurchases = (purchases.data ?? []) as PurchaseRow[];
@@ -51,6 +55,7 @@ export const portalSummary = cache(async () => {
     leaves: pendingLeaves.length,
     inquiries: inquiriesOpen.count ?? 0,
     applications: applications.count ?? 0,
+    payroll: payReview.count ?? 0,
   };
 
   return {
@@ -59,12 +64,12 @@ export const portalSummary = cache(async () => {
     unread: unread.count ?? 0,
     /** Удирдлагын хэсэг: үүрэгтэй эсвэл харилцагчийн хүсэлт хуваарилагдсан ажилтан. Бригад, хүн удирддаггүй ажилтанд харагдахгүй. */
     manage: me.roles.length > 0 || (inquiriesAny.count ?? 0) > 0,
-    can: { hr, chain: chainRoles.length > 0, purchases: purchaseReviewer, inquiries: (inquiriesAny.count ?? 0) > 0 },
+    can: { hr, chain: chainRoles.length > 0, purchases: purchaseReviewer, inquiries: (inquiriesAny.count ?? 0) > 0, payroll },
     /** Дашбоард хэсэг (компанийн хэмжээний тоо баримт): зөвхөн захирал, хүний нөөц */
     dashboard: hr || has("ceo"),
     counts,
     /** Шийдвэр хүлээж буй нийт (цаг бүртгэлийг хүснэгтээр) */
-    pendingTotal: counts.sheets + counts.purchases + counts.leaves + counts.inquiries + counts.applications,
+    pendingTotal: counts.sheets + counts.purchases + counts.leaves + counts.inquiries + counts.applications + counts.payroll,
     sheetTodo,
     purchaseTodo,
     pendingLeaves,

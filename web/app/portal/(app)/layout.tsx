@@ -14,9 +14,9 @@ export default async function StaffAppLayout({ children }: { children: React.Rea
   const nav: StaffNavProps = { manage: s.manage, dashboard: s.dashboard, can: s.can, counts: s.counts, pendingTotal: s.pendingTotal, myReturned: s.myReturned.length };
 
   return (
-    <Container className="flex max-w-[1180px] flex-col gap-6 py-8 md:py-12">
-      {/* Мэндчилгээ зүүн талд; Мэдэгдэл, Нууц үг, Гарах баруун талд */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-white px-5 py-4">
+    <Container className="flex max-w-[1180px] flex-col gap-6 py-8 md:py-12 print:max-w-none print:p-0">
+      {/* Мэндчилгээ зүүн талд; Мэдэгдэл, Нууц үг, Гарах баруун талд. Хэвлэхэд (цалингийн хуудас) зөвхөн агуулга гарна. */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-white px-5 py-4 print:hidden">
         <Link
           href={portal("/minii-medeelel")}
           title="Миний мэдээлэл"
@@ -44,7 +44,7 @@ export default async function StaffAppLayout({ children }: { children: React.Rea
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-start">
+      <div className="grid gap-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-start print:block">
         <Suspense>
           <StaffNav {...nav} />
         </Suspense>
