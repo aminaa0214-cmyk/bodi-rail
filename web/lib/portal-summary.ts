@@ -60,6 +60,8 @@ export const portalSummary = cache(async () => {
     /** Удирдлагын хэсэг: үүрэгтэй эсвэл харилцагчийн хүсэлт хуваарилагдсан ажилтан. Бригад, хүн удирддаггүй ажилтанд харагдахгүй. */
     manage: me.roles.length > 0 || (inquiriesAny.count ?? 0) > 0,
     can: { hr, chain: chainRoles.length > 0, purchases: purchaseReviewer, inquiries: (inquiriesAny.count ?? 0) > 0 },
+    /** Дашбоард хэсэг (компанийн хэмжээний тоо баримт): зөвхөн захирал, хүний нөөц */
+    dashboard: hr || has("ceo"),
     counts,
     /** Шийдвэр хүлээж буй нийт (цаг бүртгэлийг хүснэгтээр) */
     pendingTotal: counts.sheets + counts.purchases + counts.leaves + counts.inquiries + counts.applications,

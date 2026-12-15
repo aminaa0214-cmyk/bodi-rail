@@ -12,6 +12,7 @@ const under = (path: string, sub: string) => path === portal(sub) || path.starts
 
 export type StaffNavProps = {
   manage: boolean;
+  dashboard: boolean;
   can: { hr: boolean; chain: boolean; purchases: boolean; inquiries: boolean };
   counts: { sheets: number; purchases: number; leaves: number; inquiries: number; applications: number };
   pendingTotal: number;
@@ -20,9 +21,10 @@ export type StaffNavProps = {
 
 /**
  * Порталын цэс: 1) Хувийн — өөрийн цаг, цалин, амралт, хүсэлт, мэдээлэл;
- * 2) Удирдлага — хяналтын самбар, батлах, хянах ажлууд (зөвхөн үүрэгтэй ажилтанд).
+ * 2) Удирдлага — хяналтын самбар, батлах, хянах ажлууд (зөвхөн үүрэгтэй ажилтанд);
+ * 3) Дашбоард — компанийн хэмжээний тоо баримт (зөвхөн захирал, хүний нөөц).
  */
-export function StaffNav({ manage, can, counts, pendingTotal, myReturned }: StaffNavProps) {
+export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myReturned }: StaffNavProps) {
   const pathname = usePathname();
   const tab = useSearchParams().get("tab") ?? "";
 
@@ -58,17 +60,21 @@ export function StaffNav({ manage, can, counts, pendingTotal, myReturned }: Staf
       : []),
   ];
 
+  const reports: Item[] = [{ href: portal("/dashboard/hunii-noots"), label: "Хүний нөөц", active: (p) => under(p, "/dashboard/hunii-noots") }];
+
   return (
     <nav aria-label="Порталын цэс" className="flex flex-col gap-4 md:sticky md:top-6">
       <Section title="Хувийн" items={personal} pathname={pathname} tab={tab} />
-      {manage && <Section title="Удирдлага" items={management} pathname={pathname} tab={tab} dark />}
+      {manage && <Section title="Удирдлага" items={management} pathname={pathname} tab={tab} tone="dark" />}
+      {dashboard && <Section title="Дашбоард" items={reports} pathname={pathname} tab={tab} tone="ocean" />}
     </nav>
   );
 }
 
-function Section({ title, items, pathname, tab, dark }: { title: string; items: Item[]; pathname: string; tab: string; dark?: boolean }) {
+function Section({ title, items, pathname, tab, tone }: { title: string; items: Item[]; pathname: string; tab: string; tone?: "dark" | "ocean" }) {
+  const dark = !!tone;
   return (
-    <div className={cn("flex flex-col gap-2 rounded-card p-3", dark ? "bg-navy text-white" : "bg-white")}>
+    <div className={cn("flex flex-col gap-2 rounded-card p-3", tone === "dark" ? "bg-navy text-white" : tone === "ocean" ? "bg-ocean text-white" : "bg-white")}>
       <h2 className={cn("px-3 pt-1 text-xs font-bold tracking-[.1em] uppercase", dark ? "text-white/60" : "text-muted")}>{title}</h2>
       <ul className="flex flex-row flex-wrap gap-1 md:flex-col">
         {items.map((item) => {
