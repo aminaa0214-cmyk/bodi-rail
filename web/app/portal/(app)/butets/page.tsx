@@ -80,22 +80,43 @@ export default async function OrgPage() {
   );
 }
 
-function branch(c: TreeChild, org: Org) {
+/** Албан тушаалын хүн: дээд удирдлага эсвэл тухайн албан тушаал даргалдаг хэлтсийн дарга (Ерөнхий нягтлан бодогч) */
+function peopleFor(org: Org, position: string) {
+  return org.top.get(position) ?? Object.values(org.depts).find((d) => d.headTitle === position)?.heads ?? [];
+}
+
+/** parent: дээрх албан тушаал. Хэлтсийн дарга нь яг тэр бол хэлтсийн хайрцагт нэрийг давтахгүй. */
+function branch(c: TreeChild, org: Org, parent?: string) {
   if (typeof c === "string") {
     const d = org.depts[c];
     return (
       <li key={c}>
-        <Node title={d.title} people={d.heads} note={`${d.count} ажилтан`} href={`#dept-${c}`} tone="dept" />
+        <Node title={d.title} people={d.headTitle === parent ? [] : d.heads} note={`${d.count} ажилтан`} href={`#dept-${c}`} tone="dept" />
+      </li>
+    );
+  }
+  if ("pass" in c) {
+    // Захиралд шууд харьяалагдах хэлтэс: хайрцаггүй шугамаар бусад хэлтэстэй нэг түвшинд буулгана
+    return (
+      <li key={`pass-${c.pass}`} className="org-pass">
+        {/* Шугам яг голоор (left: 50%), дээд, доод холбох шугамтай нэг шулуун байна */}
+        <div aria-hidden="true" className={cn("hidden min-[72rem]:block min-[72rem]:w-44", LEVEL_H)}>
+          <span className="ml-[50%] block h-full border-l-2 border-line" />
+        </div>
+        <ul>{branch(c.pass, org, parent)}</ul>
       </li>
     );
   }
   return (
     <li key={c.position}>
-      <Node title={c.position} people={org.top.get(c.position)} />
-      <ul>{c.children.map((x) => branch(x, org))}</ul>
+      <Node title={c.position} people={peopleFor(org, c.position)} className={LEVEL_H} />
+      <ul>{c.children.map((x) => branch(x, org, c.position))}</ul>
     </li>
   );
 }
+
+/** Захирлын доорх түвшний хайрцаг, шугамын өндөр: бүгд ижил байж хэлтсүүд нэг мөрөнд буух ёстой */
+const LEVEL_H = "min-[72rem]:h-24 min-[72rem]:justify-center";
 
 function Node({
   title,
@@ -103,12 +124,14 @@ function Node({
   note,
   href,
   tone,
+  className,
 }: {
   title: string;
   people?: OrgPerson[];
   note?: string;
   href?: string;
   tone?: "navy" | "ocean" | "dept";
+  className?: string;
 }) {
   const dark = tone === "navy" || tone === "ocean";
   const cls = cn(
@@ -118,6 +141,7 @@ function Node({
     tone === "dept" && "border-blue/40 bg-sky text-navy",
     !tone && "border-line bg-white text-navy",
     href && "no-underline hover:border-blue hover:text-navy",
+    className,
   );
   const body = (
     <>

@@ -26,6 +26,8 @@ const PROCUREMENT = { dept: "finance" as const, title: "Худалдан ава�
 export const BOARD = "Төлөөлөн Удирдах Зөвлөл";
 export const CEO = "Гүйцэтгэх захирал";
 export const CHIEF_ENGINEER = "Ерөнхий инженер";
+/** Санхүү бүртгэлийн хэлтсийн дарга ч мөн. Модонд хэлтсээсээ дээр, Ерөнхий инженертэй нэг түвшинд. */
+export const CHIEF_ACCOUNTANT = "Ерөнхий нягтлан бодогч";
 const INSTRUCTOR = "Зааварлагч машинч";
 /** Бригадын гишүүд: зааварлагч машинчаараа (ts_workers.instructor_id) бүлэглэнэ */
 export const BRIGADE_POSITIONS = ["Машинч", "Машинч-Засварчин", "Туслах машинч", "Туслах машинч-Засварчин"];
@@ -51,16 +53,23 @@ export const DEPARTMENTS = {
   hr: { title: "Хүний нөөц, захиргааны хэлтэс", head: "Хүний нөөцийн мэргэжилтэн", positions: ["Захиргааны жолооч"] },
   finance: {
     title: "Санхүү бүртгэлийн хэлтэс",
-    head: "Ерөнхий нягтлан бодогч",
+    head: CHIEF_ACCOUNTANT,
     positions: ["Нягтлан бодогч", "Эдийн засагч", "Худалдан авалтын мэргэжилтэн"],
   },
 } satisfies Record<string, DeptDef>;
 export type DeptKey = keyof typeof DEPARTMENTS;
 
-/** Гүйцэтгэх захирлын доорх мод: албан тушаал (доороо салбартай) эсвэл хэлтэс */
+/**
+ * Гүйцэтгэх захирлын доорх мод: албан тушаал (доороо салбартай), хэлтэс, эсвэл pass.
+ * pass = захиралд шууд харьяалагдах хэлтсийг бусад хэлтэстэй нэг түвшинд харуулах (дунд нь хайрцаггүй шугам).
+ */
 export type TreeNode = { position: string; children: TreeChild[] };
-export type TreeChild = TreeNode | DeptKey;
-export const CEO_CHILDREN: TreeChild[] = [{ position: CHIEF_ENGINEER, children: ["rolling", "transport"] }, "hr", "finance"];
+export type TreeChild = TreeNode | DeptKey | { pass: DeptKey };
+export const CEO_CHILDREN: TreeChild[] = [
+  { position: CHIEF_ENGINEER, children: ["rolling", "transport"] },
+  { pass: "hr" },
+  { position: CHIEF_ACCOUNTANT, children: ["finance"] },
+];
 
 export type Brigade = { instructor: OrgPerson; group: string | null; members: OrgPerson[] };
 /** vacant: жагсаалтад байгаа ч хүнгүй албан тушаал (сул орон тоо). Хүн томилогдмогц өөрөө алга болно. */
