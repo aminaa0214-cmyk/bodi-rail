@@ -73,6 +73,110 @@
   background-image: linear-gradient(120deg, var(--color-ocean) 0%, var(--color-ocean-2) 100%);
 }
 
+/* Байгууллагын бүтцийн мод (портал /butets): <div class="org-tree"><ul><li>хайрцаг<ul>…</ul></li></ul></div>.
+   Өргөн дэлгэцэнд дээрээс доош салаалсан мод, нарийн дэлгэцэнд зүүнээс доголдсон жагсаалт. */
+@media (width >= 72rem) {
+  .org-tree ul {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    padding-top: 1.25rem;
+  }
+  .org-tree > ul {
+    padding-top: 0;
+  }
+  .org-tree li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.25rem 0.375rem 0;
+  }
+  /* Ах дүүсийг холбох хэвтээ шугам, хайрцаг руу орох босоо шугам */
+  .org-tree li::before,
+  .org-tree li::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 50%;
+    width: 50%;
+    height: 1.25rem;
+    border-top: 2px solid var(--color-line);
+  }
+  .org-tree li::after {
+    right: auto;
+    left: 50%;
+    border-left: 2px solid var(--color-line);
+  }
+  .org-tree li:only-child {
+    padding-top: 0;
+  }
+  .org-tree li:only-child::before,
+  .org-tree li:only-child::after {
+    display: none;
+  }
+  .org-tree li:first-child::before,
+  .org-tree li:last-child::after {
+    border: 0 none;
+  }
+  .org-tree li:last-child::before {
+    border-right: 2px solid var(--color-line);
+    border-radius: 0 8px 0 0;
+  }
+  .org-tree li:first-child::after {
+    border-radius: 8px 0 0 0;
+  }
+  /* Эцэг хайрцгаас доош буух шугам */
+  .org-tree ul ul::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 1.25rem;
+    border-left: 2px solid var(--color-line);
+  }
+}
+@media (width < 72rem) {
+  .org-tree ul {
+    padding-left: 1rem;
+  }
+  .org-tree > ul {
+    padding-left: 0;
+  }
+  .org-tree li {
+    position: relative;
+    padding: 0.5rem 0 0 1.25rem;
+  }
+  .org-tree > ul > li {
+    padding: 0;
+  }
+  /* Эцгээс хайрцаг руу орох "└" шугам, дараагийн ах дүү рүү үргэлжлэх босоо шугам */
+  .org-tree li::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1.25rem;
+    height: 2rem;
+    border-left: 2px solid var(--color-line);
+    border-bottom: 2px solid var(--color-line);
+    border-radius: 0 0 0 8px;
+  }
+  .org-tree li::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-left: 2px solid var(--color-line);
+  }
+  .org-tree li:last-child::after,
+  .org-tree > ul > li::before,
+  .org-tree > ul > li::after {
+    display: none;
+  }
+}
+
 /* Зөвхөн харах: хулганы баруун товч, чирж хадгалах, сонгохыг хаана */
 @utility protected {
   -webkit-user-select: none;

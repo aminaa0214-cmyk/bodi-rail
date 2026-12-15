@@ -35,6 +35,7 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
     { href: portal("/amralt?tab=mine"), label: "Ээлжийн амралт", active: (p, t) => under(p, "/amralt") && t !== "pending" && t !== "all" },
     { href: portal("/hudaldan-avalt?tab=mine"), label: "Худалдан авалт", count: myReturned, active: (p, t) => under(p, "/hudaldan-avalt") && t !== "todo" && t !== "all" },
     { href: portal("/minii-medeelel"), label: "Миний мэдээлэл", active: (p) => under(p, "/minii-medeelel") },
+    { href: portal("/butets"), label: "Байгууллагын бүтэц", active: (p) => under(p, "/butets") },
   ];
 
   const management: Item[] = [
