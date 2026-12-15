@@ -108,13 +108,6 @@
     left: 50%;
     border-left: 2px solid var(--color-line);
   }
-  .org-tree li:only-child {
-    padding-top: 0;
-  }
-  .org-tree li:only-child::before,
-  .org-tree li:only-child::after {
-    display: none;
-  }
   .org-tree li:first-child::before,
   .org-tree li:last-child::after {
     border: 0 none;
@@ -125,6 +118,22 @@
   }
   .org-tree li:first-child::after {
     border-radius: 8px 0 0 0;
+  }
+  /* Ганц хүүхэд: хэвтээ шугамгүй, шулуун босоо шугам. Ах дүүтэй хайрцагтай ижил зайд буухын тулд дээд зайг хэвээр үлдээнэ. */
+  .org-tree li:only-child::before {
+    display: none;
+  }
+  .org-tree li:only-child::after {
+    width: 0;
+    border: 0 none;
+    border-left: 2px solid var(--color-line);
+    border-radius: 0;
+  }
+  .org-tree > ul > li {
+    padding-top: 0;
+  }
+  .org-tree > ul > li::after {
+    display: none;
   }
   /* Эцэг хайрцгаас доош буух шугам */
   .org-tree ul ul::before {
@@ -174,6 +183,21 @@
   .org-tree > ul > li::before,
   .org-tree > ul > li::after {
     display: none;
+  }
+  /* Хайрцаггүй шугам (li.org-pass): нарийн дэлгэцэнд алга болж, доторх хэлтэс захирлын шууд дэд мөр болно */
+  .org-tree li.org-pass {
+    padding: 0;
+  }
+  .org-tree li.org-pass::before,
+  .org-tree li.org-pass::after {
+    display: none;
+  }
+  .org-tree li.org-pass > ul {
+    padding-left: 0;
+  }
+  /* Дараагийн ах дүү рүү үргэлжлэх босоо шугамыг доторх хэлтэс үргэлжлүүлнэ */
+  .org-tree li.org-pass:not(:last-child) > ul > li::after {
+    display: block;
   }
 }
 
