@@ -236,9 +236,11 @@ export function workerAnchor(w: Pick<Worker, "grp" | "roster_anchor">, crews: Cr
  * Зааварлагч ирсэн, явсан огноог өөрчлөхөд: ирсэн өдөр зам, хооронд нь сайт, явсан өдөр зам, бусад өдөр ростерын амралт.
  * Хугацаанаас гадуурх огноог ч өгч болно (жишээ нь өмнөх хугацаанд ирсэн бол).
  */
-export function fillStay(dates: string[], arrive: string | null, leave: string | null, current: Days): Days {
+export function fillStay(dates: string[], arrive: string | null, leave: string | null, current: Days, until = todayUB()): Days {
   const out: Days = { ...current };
   for (const d of dates) {
+    // Ирээдүйн өдрийг автоматаар бөглөхгүй
+    if (d > until) continue;
     if (arrive && d === arrive) out[d] = { ...keepHr(current[d]), t: "travel", h: 8 };
     else if (leave && d === leave) out[d] = { ...keepHr(current[d]), t: "travel", h: 8 };
     else if ((!arrive || d > arrive) && (!leave || d < leave) && (arrive || leave)) out[d] = { ...keepHr(current[d]), t: "site", h: 11 };
@@ -253,11 +255,20 @@ const keepHr = (d?: Day) => (d ? { n: d.n, in: d.in, out: d.out } : {});
 
 export type ApprovedLeave = { from: string; to: string };
 
-/** Хүснэгт үүсээгүй үед ажилтны загвараар урьдчилан бөглөнө. Батлагдсан ээлжийн амралтыг AL болгоно. */
-export function prefill(w: Worker, start: string, ctx: { holidays: Set<string>; crews: Crew[]; leaves?: ApprovedLeave[] }): Days {
+/**
+ * Хүснэгт үүсээгүй үед ажилтны загвараар урьдчилан бөглөнө. Батлагдсан ээлжийн амралтыг AL болгоно.
+ * Зөвхөн өнөөдрийг хүртэлх (Улаанбаатарын цагаар) өдрүүдийг бөглөнө, ирээдүйн өдрүүд хоосон үлдэнэ.
+ */
+export function prefill(
+  w: Worker,
+  start: string,
+  ctx: { holidays: Set<string>; crews: Crew[]; leaves?: ApprovedLeave[]; until?: string },
+): Days {
   const days: Days = {};
   const anchor = workerAnchor(w, ctx.crews);
+  const until = ctx.until ?? todayUB();
   for (const d of periodDates(start)) {
+    if (d > until) break;
     const wd = weekday(d);
     const holiday = ctx.holidays.has(d);
     if (w.schedule === "weekdays" && wd >= 1 && wd <= 5 && !holiday) days[d] = { t: "office", h: 8 };
@@ -322,9 +333,9 @@ export function summarize(days: Days, holidays: Set<string>): Summary {
   return s;
 }
 
-/** Ростерын санал болгосноос өөр өдрүүд (хянагчид тодруулж харуулна) */
-export function rosterDiff(w: Worker, days: Days, start: string, crews: Crew[]) {
+/** Ростерын санал болгосноос өөр өдрүүд (хянагчид тодруулж харуулна). Ирээдүйн хоосон өдрийг зөрүү гэж тооцохгүй. */
+export function rosterDiff(w: Worker, days: Days, start: string, crews: Crew[], until = todayUB()) {
   const anchor = w.schedule === "roster" ? workerAnchor(w, crews) : null;
   if (!anchor) return new Set<string>();
-  return new Set(periodDates(start).filter((d) => (days[d]?.t ?? null) !== rosterDay(anchor, d).t));
+  return new Set(periodDates(start).filter((d) => (d <= until || days[d]) && (days[d]?.t ?? null) !== rosterDay(anchor, d).t));
 }
