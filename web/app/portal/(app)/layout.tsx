@@ -11,7 +11,7 @@ import { ROLES } from "@/lib/staff";
 export default async function StaffAppLayout({ children }: { children: React.ReactNode }) {
   const s = await portalSummary();
   const { me } = s;
-  const nav: StaffNavProps = { manage: s.manage, can: s.can, counts: s.counts, pendingTotal: s.pendingTotal, myReturned: s.myReturned.length };
+  const nav: StaffNavProps = { manage: s.manage, dashboard: s.dashboard, can: s.can, counts: s.counts, pendingTotal: s.pendingTotal, myReturned: s.myReturned.length };
 
   return (
     <Container className="flex max-w-[1180px] flex-col gap-6 py-8 md:py-12">
