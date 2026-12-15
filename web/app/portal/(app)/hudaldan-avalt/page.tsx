@@ -6,6 +6,7 @@ import { control } from "@/components/forms/Field";
 import { FLOW, PURCHASE_STATUSES, PURCHASE_TYPES, waitingOn, type PurchaseRow } from "@/lib/purchase";
 import { requireStaff, staffNames } from "@/lib/staff";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 type Props = { searchParams: Promise<{ tab?: string; status?: string; type?: string; q?: string }> };
 
@@ -14,7 +15,9 @@ export default async function PurchaseListPage({ searchParams }: Props) {
   const { supabase, me, has } = await requireStaff();
   // Хүний нөөц: оффисын хангамжийн хүсэлтүүдийг (RLS-ээр) харна
   const seesAll = has("senior") || has("procurement") || has("ceo") || has("hr");
-  const tab = sp.tab === "mine" || (sp.tab === "all" && seesAll) ? sp.tab : seesAll ? "todo" : "mine";
+  // Өөрийн захиалгууд Миний → Захиалга (/zahialga)-д. Энэ хуудас зөвхөн хянах, батлахад.
+  if (!seesAll || sp.tab === "mine") redirect(portal("/zahialga"));
+  const tab = sp.tab === "all" ? "all" : "todo";
 
   const [{ data }, names] = await Promise.all([
     supabase.from("purchase_requests").select("*").order("updated_at", { ascending: false }).limit(500),
@@ -23,7 +26,7 @@ export default async function PurchaseListPage({ searchParams }: Props) {
   const all = (data ?? []) as PurchaseRow[];
   const todo = all.filter((r) => waitingOn(r, me.user_id, has));
 
-  let rows = tab === "todo" ? todo : tab === "mine" ? all.filter((r) => r.created_by === me.user_id) : all;
+  let rows = tab === "todo" ? todo : all;
   if (tab === "all") {
     const status = sp.status ?? "open";
     if (status === "open") rows = rows.filter((r) => !["done", "rejected", "cancelled"].includes(r.status));
@@ -34,16 +37,15 @@ export default async function PurchaseListPage({ searchParams }: Props) {
   }
 
   const tabs = [
-    ...(seesAll ? [{ href: "?tab=todo", label: "Миний хийх ажил", active: tab === "todo", count: todo.length }] : []),
-    { href: "?tab=mine", label: "Миний хүсэлтүүд", active: tab === "mine" },
-    ...(seesAll ? [{ href: "?tab=all", label: "Бүх хүсэлт", active: tab === "all" }] : []),
+    { href: "?tab=todo", label: "Миний хийх ажил", active: tab === "todo", count: todo.length },
+    { href: "?tab=all", label: "Бүх хүсэлт", active: tab === "all" },
   ];
 
   return (
     <div className="flex flex-col gap-6">
       <PageTitle title="Худалдан авалт">
-        <Link href={portal("/hudaldan-avalt/shine")} className={buttonClass()}>
-          + Шинэ хүсэлт
+        <Link href={portal("/zahialga")} className="text-sm font-semibold">
+          Миний захиалгууд →
         </Link>
       </PageTitle>
       <div className="-mt-3 flex flex-col gap-1 text-sm text-muted">
@@ -85,11 +87,7 @@ export default async function PurchaseListPage({ searchParams }: Props) {
 
       {rows.length === 0 ? (
         <Empty>
-          {tab === "todo"
-            ? "Одоогоор таны шийдвэр хүлээж буй хүсэлт алга."
-            : tab === "mine"
-              ? "Та одоогоор хүсэлт гаргаагүй байна."
-              : "Энэ шүүлтүүрт тохирох хүсэлт алга."}
+          {tab === "todo" ? "Одоогоор таны шийдвэр хүлээж буй хүсэлт алга." : "Энэ шүүлтүүрт тохирох хүсэлт алга."}
         </Empty>
       ) : (
         <div className="flex flex-col gap-3">

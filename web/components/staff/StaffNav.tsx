@@ -4,6 +4,7 @@ import { portal } from "@/lib/areas";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
+import { HR_SOON } from "@/lib/hr-soon";
 
 type Item = { href: string; label: string; count?: number; active: (path: string, tab: string) => boolean };
 
@@ -13,16 +14,19 @@ const under = (path: string, sub: string) => path === portal(sub) || path.starts
 export type StaffNavProps = {
   manage: boolean;
   dashboard: boolean;
-  can: { hr: boolean; chain: boolean; purchases: boolean; inquiries: boolean; payroll: boolean };
+  can: { hr: boolean; chain: boolean; purchases: boolean; inquiries: boolean; payroll: boolean; finance: boolean };
   counts: { sheets: number; purchases: number; leaves: number; inquiries: number; applications: number; payroll: number };
   pendingTotal: number;
   myReturned: number;
 };
 
 /**
- * Порталын цэс: 1) Хувийн — өөрийн цаг, цалин, амралт, хүсэлт, мэдээлэл;
- * 2) Удирдлага — хяналтын самбар, батлах, хянах ажлууд (зөвхөн үүрэгтэй ажилтанд);
- * 3) Дашбоард — компанийн хэмжээний тоо баримт (зөвхөн захирал, хүний нөөц).
+ * Порталын цэс:
+ * 1) Миний — өөрийн цаг, цалин, амралт, захиалга, мэдээлэл (бүх ажилтан);
+ * 2) Удирдах — хяналтын самбар, батлах, хянах ажлууд (шийдвэр гаргадаг ажилтанд);
+ * 3) Хүний нөөц — ажилтны бүртгэл, анкет гэх мэт (зөвхөн хүний нөөц);
+ * 4) Санхүү — цалин бодолт (зөвхөн Ерөнхий нягтлан бодогч);
+ * 5) Дашбоард — компанийн хэмжээний тоо баримт (захирал, хүний нөөц).
  */
 export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myReturned }: StaffNavProps) {
   const pathname = usePathname();
@@ -30,46 +34,58 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
 
   const personal: Item[] = [
     { href: portal(), label: "Нүүр", active: (p) => p === portal() },
-    { href: portal("/tsag?tab=enter"), label: "Миний цаг бүртгэл", active: (p, t) => under(p, "/tsag") && !under(p, "/tsag/ajiltan") && t !== "review" && t !== "all" },
+    { href: portal("/tsag?tab=enter"), label: "Цаг бүртгэл", active: (p, t) => under(p, "/tsag") && !under(p, "/tsag/ajiltan") && t !== "review" && t !== "all" },
     { href: portal("/tsalin"), label: "Цалингийн хуудас", active: (p) => under(p, "/tsalin") },
     { href: portal("/amralt?tab=mine"), label: "Ээлжийн амралт", active: (p, t) => under(p, "/amralt") && t !== "pending" && t !== "all" },
-    { href: portal("/hudaldan-avalt?tab=mine"), label: "Худалдан авалт", count: myReturned, active: (p, t) => under(p, "/hudaldan-avalt") && t !== "todo" && t !== "all" },
-    { href: portal("/minii-medeelel"), label: "Миний мэдээлэл", active: (p) => under(p, "/minii-medeelel") },
+    { href: portal("/kpi"), label: "KPI", active: (p) => under(p, "/kpi") },
+    { href: portal("/chuluu"), label: "Чөлөө", active: (p) => under(p, "/chuluu") },
+    { href: portal("/marshrut"), label: "Маршрут", active: (p) => under(p, "/marshrut") },
+    // Захиалгын дэлгэрэнгүй, шинэ захиалгын маягт /hudaldan-avalt/... дор байна
+    {
+      href: portal("/zahialga"),
+      label: "Захиалга",
+      count: myReturned,
+      active: (p, t) => under(p, "/zahialga") || (under(p, "/hudaldan-avalt") && t !== "todo" && t !== "all"),
+    },
+    { href: portal("/minii-medeelel"), label: "Хувийн мэдээлэл", active: (p) => under(p, "/minii-medeelel") },
     { href: portal("/butets"), label: "Байгууллагын бүтэц", active: (p) => under(p, "/butets") },
   ];
 
   const management: Item[] = [
     { href: portal("/udirdlaga"), label: "Хяналтын самбар", count: pendingTotal, active: (p) => under(p, "/udirdlaga") },
     ...(can.chain
-      ? [{ href: portal("/tsag?tab=review"), label: "Цаг бүртгэл батлах", count: counts.sheets, active: (p: string, t: string) => p === portal("/tsag") && (t === "review" || t === "all") }]
+      ? [{ href: portal("/tsag?tab=review"), label: "Цагийн бүртгэл", count: counts.sheets, active: (p: string, t: string) => p === portal("/tsag") && (t === "review" || t === "all") }]
       : []),
     ...(can.purchases
-      ? [{ href: portal("/hudaldan-avalt?tab=todo"), label: "Худалдан авалт хянах", count: counts.purchases, active: (p: string, t: string) => under(p, "/hudaldan-avalt") && (t === "todo" || t === "all") }]
+      ? [{ href: portal("/hudaldan-avalt?tab=todo"), label: "Худалдан авалт", count: counts.purchases, active: (p: string, t: string) => under(p, "/hudaldan-avalt") && (t === "todo" || t === "all") }]
       : []),
+    // Ажилтнуудын ээлжийн амралт (дараа нь чөлөө) өргөдөл: хүний нөөц шийдвэрлэнэ
     ...(can.hr
-      ? [{ href: portal("/amralt?tab=pending"), label: "Амралтын өргөдөл", count: counts.leaves, active: (p: string, t: string) => under(p, "/amralt") && (t === "pending" || t === "all") }]
+      ? [{ href: portal("/amralt?tab=pending"), label: "Ажилтны хүсэлт", count: counts.leaves, active: (p: string, t: string) => under(p, "/amralt") && (t === "pending" || t === "all") }]
       : []),
     ...(can.inquiries
       ? [{ href: portal("/huselt"), label: "Харилцагчийн хүсэлт", count: counts.inquiries, active: (p: string) => under(p, "/huselt") }]
       : []),
-    ...(can.payroll
-      ? [{ href: portal("/tsalin-bodolt"), label: "Цалин бодолт", count: counts.payroll, active: (p: string) => under(p, "/tsalin-bodolt") }]
-      : []),
-    ...(can.hr
-      ? [
-          { href: portal("/hunii-noots/ajiltan"), label: "Ажилтны бүртгэл", active: (p: string) => under(p, "/hunii-noots/ajiltan") },
-          { href: portal("/tsag/ajiltan"), label: "Цаг бүртгэлийн тохиргоо", active: (p: string) => under(p, "/tsag/ajiltan") },
-          { href: portal("/hunii-noots/anket"), label: "Анкет", count: counts.applications, active: (p: string) => under(p, "/hunii-noots/anket") },
-        ]
-      : []),
   ];
+
+  const hrItems: Item[] = [
+    { href: portal("/hunii-noots/ajiltan"), label: "Ажилтны бүртгэл", active: (p) => under(p, "/hunii-noots/ajiltan") },
+    { href: portal("/tsag/ajiltan"), label: "Цаг бүртгэл эрхийн тохиргоо", active: (p) => under(p, "/tsag/ajiltan") },
+    ...HR_SOON.map(({ slug, label }) => ({ href: portal(`/hunii-noots/${slug}`), label, active: (p: string) => under(p, `/hunii-noots/${slug}`) })),
+    { href: portal("/hunii-noots/anket"), label: "Анкетын сан", count: counts.applications, active: (p) => under(p, "/hunii-noots/anket") },
+  ];
+
+  const finance: Item[] = [{ href: portal("/tsalin-bodolt"), label: "Цалин бодолт", count: counts.payroll, active: (p) => under(p, "/tsalin-bodolt") }];
 
   const reports: Item[] = [{ href: portal("/dashboard/hunii-noots"), label: "Хүний нөөц", active: (p) => under(p, "/dashboard/hunii-noots") }];
 
   return (
-    <nav aria-label="Порталын цэс" className="flex flex-col gap-4 md:sticky md:top-6 print:hidden">
-      <Section title="Хувийн" items={personal} pathname={pathname} tab={tab} />
-      {manage && <Section title="Удирдлага" items={management} pathname={pathname} tab={tab} tone="dark" />}
+    // Хүний нөөцийн цэс урт тул дэлгэцээс өндөр бол цэс дотроо гүйлгэнэ
+    <nav aria-label="Порталын цэс" className="flex flex-col gap-4 md:sticky md:top-6 md:max-h-[calc(100dvh-3rem)] md:overflow-y-auto print:hidden">
+      <Section title="Миний" items={personal} pathname={pathname} tab={tab} />
+      {manage && <Section title="Удирдах" items={management} pathname={pathname} tab={tab} tone="dark" />}
+      {can.hr && <Section title="Хүний нөөц" items={hrItems} pathname={pathname} tab={tab} tone="dark" />}
+      {can.finance && <Section title="Санхүү" items={finance} pathname={pathname} tab={tab} tone="dark" />}
       {dashboard && <Section title="Дашбоард" items={reports} pathname={pathname} tab={tab} tone="ocean" />}
     </nav>
   );

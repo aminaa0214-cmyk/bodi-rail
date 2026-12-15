@@ -55,7 +55,7 @@ export async function changePassword(formData: FormData): Promise<StaffResult> {
   redirect(portal("?password=changed"));
 }
 
-// ---------- Миний мэдээлэл ----------
+// ---------- Хувийн мэдээлэл ----------
 
 /**
  * Ажилтан өөрийн хувийн мэдээлэл, зургийг засна. Нэр, албан тушаал, үүрэг зэргийг зөвхөн админ засна.

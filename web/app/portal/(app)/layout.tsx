@@ -19,7 +19,7 @@ export default async function StaffAppLayout({ children }: { children: React.Rea
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-white px-5 py-4 print:hidden">
         <Link
           href={portal("/minii-medeelel")}
-          title="Миний мэдээлэл"
+          title="Хувийн мэдээлэл"
           className="group flex min-w-0 flex-1 items-center gap-3 text-muted no-underline hover:text-muted"
         >
           <StaffAvatar name={me.full_name} src={me.photo_url} />

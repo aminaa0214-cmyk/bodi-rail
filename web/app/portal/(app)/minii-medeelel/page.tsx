@@ -7,7 +7,7 @@ import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { Info, InfoGrid, Notice, PageTitle } from "@/components/staff/ui";
 import { ROLES, fmtDate, fmtDateTime, requireStaff, type StaffProfile } from "@/lib/staff";
 
-export const metadata = { title: "Миний мэдээлэл" };
+export const metadata = { title: "Хувийн мэдээлэл" };
 
 type Props = { searchParams: Promise<{ saved?: string }> };
 
@@ -18,7 +18,7 @@ export default async function MyProfilePage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle title="Миний мэдээлэл" back={portal()} />
+      <PageTitle title="Хувийн мэдээлэл" back={portal()} />
       {saved && <Notice>Мэдээлэл хадгалагдлаа.</Notice>}
 
       <Panel title="Ажлын мэдээлэл">

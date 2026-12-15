@@ -39,7 +39,7 @@ export default async function EditStaffPage({ params }: Props) {
             <Info label="Сүүлд шинэчилсэн">{fmtDateTime(profile.updated_at)}</Info>
           </InfoGrid>
         ) : (
-          <p className="text-sm text-muted">Ажилтан дотоод системийн “Миний мэдээлэл” хэсэгт хараахан бөглөөгүй байна.</p>
+          <p className="text-sm text-muted">Ажилтан дотоод системийн “Хувийн мэдээлэл” хэсэгт хараахан бөглөөгүй байна.</p>
         )}
       </Panel>
       <StaffForm staff={data} canSetPassword={Boolean(process.env.SUPABASE_SECRET_KEY)} />

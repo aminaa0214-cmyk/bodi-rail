@@ -20,7 +20,7 @@ export default async function NewPurchasePage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle title={initial ? `${initial.no} засах` : "Шинэ хүсэлт"} back={initial ? portal(`/hudaldan-avalt/${initial.id}`) : portal("/hudaldan-avalt")} />
+      <PageTitle title={initial ? `${initial.no} засах` : "Шинэ захиалга"} back={initial ? portal(`/hudaldan-avalt/${initial.id}`) : portal("/zahialga")} />
       <PurchaseForm initial={initial} />
     </div>
   );

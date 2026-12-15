@@ -47,7 +47,8 @@ export default async function PurchaseDetailPage({ params, searchParams }: Props
 
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle title={row.title} back={portal("/hudaldan-avalt")}>
+      {/* Өөрийн захиалга бол Миний → Захиалга руу, бусдынх бол хянах жагсаалт руу буцна */}
+      <PageTitle title={row.title} back={portal(mine ? "/zahialga" : "/hudaldan-avalt")}>
         <StatusPill {...status} />
       </PageTitle>
       <div className="-mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
