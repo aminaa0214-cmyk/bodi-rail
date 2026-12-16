@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   EMPTY_PROFILE,
   calcPay,
+  type PayAccount,
   type PayInputs,
   type PayItem,
   type PayMonth,
@@ -33,14 +34,24 @@ export type PayRow = {
   warnings: PayWarning[];
 };
 
+/**
+ * Цалин орох данс, ажилтнаар: ажилтны өөрийн оруулсан данс, эс бөгөөс хүний нөөцийн оруулсан.
+ * payroll_2_accounts.sql ажиллаагүй бол хоосон Map (тэр үед pay_profiles-ийн данс хэрэглэгдэнэ).
+ */
+export async function loadPayAccounts(supabase: SupabaseClient) {
+  const { data } = await supabase.rpc("pay_accounts");
+  return new Map(((data ?? []) as PayAccount[]).map((a) => [a.worker_id, a]));
+}
+
 /** Сарын цалин бодоход хэрэгтэй бүгдийг уншиж, ажилтан бүрийн цалинг одоогийн байдлаар бодно. */
 export async function loadPayMonth(supabase: SupabaseClient, month: string) {
   const second = addDays(month, 15);
-  const [{ data: monthRow }, { data: profiles }, { data: items }, { data: priv }, first, rest] = await Promise.all([
+  const [{ data: monthRow }, { data: profiles }, { data: items }, { data: priv }, accountBy, first, rest] = await Promise.all([
     supabase.from("pay_months").select("*").eq("month", month).maybeSingle<PayMonth>(),
     supabase.from("pay_profiles").select("*"),
     supabase.from("pay_items").select("*").eq("month", month),
     supabase.from("ts_worker_private").select("worker_id, register_no"),
+    loadPayAccounts(supabase),
     loadPeriod(supabase, month),
     loadPeriod(supabase, second),
   ]);
@@ -56,6 +67,7 @@ export async function loadPayMonth(supabase: SupabaseClient, month: string) {
     const item = itemBy.get(w.id) ?? null;
     if (!w.is_active && !item) continue;
     const profile = profileBy.get(w.id) ?? null;
+    const account = accountBy.get(w.id);
     const sheets = [first.sheets.get(w.id), rest.sheets.get(w.id)];
     const days: Days = { ...(sheets[0]?.days ?? {}), ...(sheets[1]?.days ?? {}) };
     const s = summarize(days, first.holidays);
@@ -90,8 +102,8 @@ export async function loadPayMonth(supabase: SupabaseClient, month: string) {
         register_no: registerBy.get(w.id) ?? null,
         taxpayer_no: profile?.taxpayer_no ?? null,
         hired_on: profile?.hired_on ?? null,
-        bank: profile?.bank ?? null,
-        account_no: profile?.account_no ?? null,
+        bank: account ? account.bank : (profile?.bank ?? null),
+        account_no: account ? account.account_no : (profile?.account_no ?? null),
         emp_code: profile?.emp_code ?? null,
       },
       live,

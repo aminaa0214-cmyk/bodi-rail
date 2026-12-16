@@ -5,6 +5,7 @@ import { Checkbox, FileInput, Grid, Input, Panel, Textarea } from "@/components/
 import { StaffAvatar } from "@/components/staff/Avatar";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { Info, InfoGrid, Notice, PageTitle } from "@/components/staff/ui";
+import { loadPayAccounts } from "@/lib/payroll-server";
 import { ROLES, fmtDate, fmtDateTime, requireStaff, type StaffProfile } from "@/lib/staff";
 
 export const metadata = { title: "Хувийн мэдээлэл" };
@@ -14,7 +15,12 @@ type Props = { searchParams: Promise<{ saved?: string }> };
 export default async function MyProfilePage({ searchParams }: Props) {
   const { saved } = await searchParams;
   const { supabase, me } = await requireStaff();
-  const { data: profile } = await supabase.from("staff_profiles").select("*").eq("user_id", me.user_id).maybeSingle<StaffProfile>();
+  const [{ data: profile }, accounts] = await Promise.all([
+    supabase.from("staff_profiles").select("*").eq("user_id", me.user_id).maybeSingle<StaffProfile>(),
+    loadPayAccounts(supabase),
+  ]);
+  /** Ажилтан данс оруулаагүй үед хүний нөөцийн оруулсан данс руу цалин орно */
+  const hrAccount = [...accounts.values()].find((a) => a.user_id === me.user_id && !a.by_self && a.account_no);
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,6 +75,12 @@ export default async function MyProfilePage({ searchParams }: Props) {
             <Input label="Банк" name="bank_name" defaultValue={profile?.bank_name} hint="Жишээ: Голомт банк" />
             <Input label="Дансны дугаар" name="bank_account" inputMode="numeric" defaultValue={profile?.bank_account} />
           </Grid>
+          <p className="-mt-2 text-xs text-muted">
+            Цалин энэ дансанд орно.
+            {hrAccount
+              ? ` Та данс оруулаагүй тул одоогоор хүний нөөцийн оруулсан дансанд орж байна: ${[hrAccount.bank, hrAccount.account_no].filter(Boolean).join(" · ")}.`
+              : " Хоосон үлдээвэл хүний нөөц таны дансыг оруулна."}
+          </p>
         </Panel>
 
         <Panel title="Яаралтай үед холбогдох хүн">
@@ -88,7 +100,7 @@ export default async function MyProfilePage({ searchParams }: Props) {
         </div>
       </ActionForm>
 
-      <p className="text-xs text-muted">Хувийн мэдээллийг зөвхөн та болон админ харна. Бусад ажилтанд харагдахгүй.</p>
+      <p className="text-xs text-muted">Хувийн мэдээллийг зөвхөн та болон хүний нөөц харна. Цалингийн дансыг цалин бодоход нягтлан бас харна. Бусад ажилтанд харагдахгүй.</p>
     </div>
   );
 }

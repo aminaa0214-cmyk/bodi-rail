@@ -71,6 +71,7 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
   const hrItems: Item[] = [
     { href: portal("/hunii-noots/ajiltan"), label: "Ажилтны бүртгэл", active: (p) => under(p, "/hunii-noots/ajiltan") },
     { href: portal("/tsag/ajiltan"), label: "Цаг бүртгэл эрхийн тохиргоо", active: (p) => under(p, "/tsag/ajiltan") },
+    { href: portal("/tsalin-bodolt/ajiltan"), label: "Цалингийн мэдээлэл", active: (p) => under(p, "/tsalin-bodolt/ajiltan") },
     ...HR_SOON.map(({ slug, label }) => ({ href: portal(`/hunii-noots/${slug}`), label, active: (p: string) => under(p, `/hunii-noots/${slug}`) })),
     { href: portal("/hunii-noots/anket"), label: "Анкетын сан", count: counts.applications, active: (p) => under(p, "/hunii-noots/anket") },
   ];
