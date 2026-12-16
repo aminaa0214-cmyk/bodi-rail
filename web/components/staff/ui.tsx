@@ -48,12 +48,13 @@ export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-card border border-dashed border-line bg-white p-8 text-center text-muted">{children}</p>;
 }
 
-export function Notice({ tone = "ok", children }: { tone?: "ok" | "info"; children: React.ReactNode }) {
+export function Notice({ tone = "ok", children }: { tone?: "ok" | "info" | "error"; children: React.ReactNode }) {
   return (
     <p
+      role={tone === "error" ? "alert" : undefined}
       className={cn(
         "rounded-[10px] px-4 py-3 text-sm font-semibold",
-        tone === "ok" ? "bg-[#e5f6ea] text-[#1b7a3a]" : "bg-sky text-blue-dark",
+        tone === "ok" ? "bg-[#e5f6ea] text-[#1b7a3a]" : tone === "error" ? "bg-[#fdecea] text-[#c62828]" : "bg-sky text-blue-dark",
       )}
     >
       {children}

@@ -87,7 +87,7 @@ export async function loadPayMonth(supabase: SupabaseClient, month: string) {
       else if (sheets.some((x) => x?.status !== "approved")) warnings.push("not_approved");
     }
 
-    const live = childcare ? childcarePay(profile?.base_salary, Number(monthRow.fund_days) || 0) : calcPay({
+    const live = childcare ? childcarePay(profile?.base_salary, Number(monthRow.fund_days) || 0, month) : calcPay({
       group: w.grp,
       schedule: w.schedule,
       profile: profile ?? EMPTY_PROFILE,

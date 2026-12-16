@@ -87,13 +87,35 @@ export type PayMonthSettings = {
   meal_rate: number;
 };
 
-export const PAY_DEFAULTS = { shi_cap: 910_800, field_rate: 18_000, meal_rate: 20_000 } as const;
+/**
+ * Хөдөлмөрийн хөлсний доод хэмжээ (сараар), Үндэсний гурвалсан хорооны тогтоолоор.
+ * Шинэ тогтоол гарвал энд мөр нэмнэ (ХТХ 107.4: үндсэн цалин үүнээс бага байж болохгүй).
+ */
+export const MIN_WAGES = [
+  { from: "2025-04-01", amount: 792_000 },
+  { from: "2027-01-01", amount: 1_000_000 },
+] as const;
+
+/** Тухайн сард мөрдөгдөх хөдөлмөрийн хөлсний доод хэмжээ */
+export function minWage(month: string) {
+  let amount: number = MIN_WAGES[0].amount;
+  for (const w of MIN_WAGES) if (month >= w.from) amount = w.amount;
+  return amount;
+}
+
+/**
+ * Шинэ сарын анхны тохиргоо. НДШ-ийн дээд хэмжээ: доод хэмжээний 10 дахин × ажилтны НДШ+ЭМД 11.5%
+ * (792,000₮ үед 910,800₮, 1,000,000₮ үед 1,150,000₮). Нягтлан сар бүр засаж болно.
+ */
+export function payDefaults(month: string) {
+  return { shi_cap: round2(minWage(month) * 10 * 0.115), field_rate: 18_000, meal_rate: 20_000 };
+}
 
 /**
  * Хүүхэд асрах чөлөөтэй ажилтан: цалин олгохгүй, ажил олгогч НДШ-ийг хөдөлмөрийн хөлсний доод хэмжээгээр төлнө
- * (Tsalin.xlsm: 792,000₮ × 9.5% = 75,240₮). Доод хэмжээ өөрчлөгдвөл min_wage-ийг шинэчилнэ.
+ * (Tsalin.xlsm: 792,000₮ × 9.5% = 75,240₮). Доод хэмжээг minWage()-ээс тухайн сараар авна.
  */
-export const CHILDCARE_SHI = { min_wage: 792_000, er_rate: 0.095 } as const;
+export const CHILDCARE_SHI = { er_rate: 0.095 } as const;
 
 /** Нягтлангийн сар бүр оруулдаг утга. Хоосон бол цаг бүртгэлээс, томъёогоор. */
 export type PayInputs = {
@@ -396,7 +418,7 @@ export function calcPay(a: PayCalcArgs): PayResult {
 }
 
 /** Сар бүтэн хүүхэд асрах чөлөөтэй ажилтны бодолт: бүх олголт, суутгал 0, зөвхөн ажил олгогчийн НДШ */
-export function childcarePay(base: number | null | undefined, fundDays: number): PayResult {
+export function childcarePay(base: number | null | undefined, fundDays: number, month: string): PayResult {
   const zero = calcPay({
     group: "office",
     schedule: "weekdays",
@@ -416,8 +438,8 @@ export function childcarePay(base: number | null | undefined, fundDays: number):
     calculated: 0,
     advance: 0,
     leave: "childcare",
-    shiBase: CHILDCARE_SHI.min_wage,
-    employerShi: round2(CHILDCARE_SHI.min_wage * CHILDCARE_SHI.er_rate),
+    shiBase: minWage(month),
+    employerShi: round2(minWage(month) * CHILDCARE_SHI.er_rate),
   };
 }
 

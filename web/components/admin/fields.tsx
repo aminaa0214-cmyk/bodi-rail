@@ -92,13 +92,20 @@ export function Checkbox({ label, name, defaultChecked, hint }: { label: string;
   );
 }
 
-export function FileInput({ label, name, hint, multiple, required }: Common & { multiple?: boolean }) {
+export function FileInput({
+  label,
+  name,
+  hint,
+  multiple,
+  required,
+  accept = "image/jpeg,image/png,image/webp",
+}: Common & { multiple?: boolean; accept?: string }) {
   return (
     <Label label={label} hint={hint} required={required}>
       <input
         type="file"
         name={name}
-        accept="image/jpeg,image/png,image/webp"
+        accept={accept}
         multiple={multiple}
         required={required}
         className={cn(control, "py-2.5 file:mr-3 file:rounded-md file:border-0 file:bg-soft file:px-3 file:py-1.5 file:font-semibold")}

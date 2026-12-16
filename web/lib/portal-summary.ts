@@ -19,7 +19,7 @@ export const portalSummary = cache(async () => {
   const payroll = has("accountant") || hr || has("ceo");
   const none = Promise.resolve({ data: [] as never[], count: 0 });
 
-  const [unread, inquiriesAny, inquiriesOpen, purchases, sheets, leaves, applications, payReview] = await Promise.all([
+  const [unread, inquiriesAny, inquiriesOpen, purchases, sheets, leaves, applications, payReview, crew] = await Promise.all([
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     // RLS: зөвхөн тухайн ажилтанд эсвэл түүний үүрэгт хуваарилагдсан хүсэлт
     supabase.from("inquiries").select("id", { count: "exact", head: true }),
@@ -30,7 +30,13 @@ export const portalSummary = cache(async () => {
     hr ? supabase.from("applications").select("id", { count: "exact", head: true }).eq("status", "new") : none,
     // Захирал батлах цалин
     has("ceo") ? supabase.from("pay_months").select("month", { count: "exact", head: true }).eq("status", "review") : none,
+    // Миний цагийг нь оруулдаг бригадын ажилтан байгаа эсэх (зааварлагч)
+    hr ? none : supabase.from("ts_workers").select("id, user_id, instructor_id, entry_by").eq("is_active", true),
   ]);
+  /** Бусдын цагийг оруулдаг: хүний нөөц эсвэл бригадын зааварлагч */
+  const activeWorkers = (crew.data ?? []) as { id: string; user_id: string | null; instructor_id: string | null; entry_by: string }[];
+  const myWorkerIds = new Set(activeWorkers.filter((w) => w.user_id === me.user_id).map((w) => w.id));
+  const entersOthers = hr || activeWorkers.some((w) => w.entry_by === "instructor" && !!w.instructor_id && myWorkerIds.has(w.instructor_id));
 
   const openPurchases = (purchases.data ?? []) as PurchaseRow[];
   const waiting = openPurchases.filter((r) => waitingOn(r, me.user_id, has));
@@ -63,13 +69,14 @@ export const portalSummary = cache(async () => {
     firstName: firstName(me.full_name),
     unread: unread.count ?? 0,
     /**
-     * Удирдах хэсэг: цаг бүртгэл батлах, худалдан авалт хянах, ажилтны хүсэлт шийдвэрлэх, харилцагчийн хүсэлт хариуцах
+     * Удирдах хэсэг: бусдын цаг оруулах, цаг бүртгэл батлах, худалдан авалт хянах, ажилтны хүсэлт шийдвэрлэх, харилцагчийн хүсэлт хариуцах
      * эсвэл захирал. Бригад, зөвхөн нягтлан (Санхүү хэсэгтэй) зэрэг шийдвэр гаргадаггүй ажилтанд харагдахгүй.
      */
-    manage: chainRoles.length > 0 || purchaseReviewer || hr || (inquiriesAny.count ?? 0) > 0 || has("ceo"),
+    manage: chainRoles.length > 0 || entersOthers || purchaseReviewer || hr || (inquiriesAny.count ?? 0) > 0 || has("ceo"),
     can: {
       hr,
       chain: chainRoles.length > 0,
+      entersOthers,
       purchases: purchaseReviewer,
       inquiries: (inquiriesAny.count ?? 0) > 0,
       payroll,

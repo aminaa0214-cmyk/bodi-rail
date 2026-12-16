@@ -48,7 +48,7 @@ export default async function StaffHomePage({ searchParams }: Props) {
       )}
 
       {workers.length > 0 && (
-        <Link href={portal("/tsag?tab=enter")} className={`${card} sm:flex-row sm:items-center sm:justify-between`}>
+        <Link href={portal("/tsag?tab=mine")} className={`${card} sm:flex-row sm:items-center sm:justify-between`}>
           <span className="flex flex-col gap-1">
             <span className="text-[13px] font-bold tracking-[.08em] text-blue-dark uppercase">Миний цаг бүртгэл · {periodLabel(period)}</span>
             <span className="text-sm text-muted">Илгээх эцсийн хугацаа: {fmtDate(submitDeadline(period))}</span>

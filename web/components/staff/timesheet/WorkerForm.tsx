@@ -1,7 +1,7 @@
 import { saveWorker } from "@/app/portal/timesheet-actions";
 import { Checkbox, Grid, Input, Panel, Select } from "@/components/admin/fields";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
-import { CHAINS, ENTRY_BY, GROUPS, SCHEDULES, chainKey, type Worker } from "@/lib/timesheet";
+import { CHAINS, CONTRACT_TYPES, ENTRY_BY, GROUPS, SCHEDULES, chainKey, type Worker } from "@/lib/timesheet";
 
 /** Хүний нөөц: цаг бүртгэлийн ажилтны тохиргоо */
 export function WorkerForm({
@@ -46,6 +46,24 @@ export function WorkerForm({
           />
         </Grid>
         <Checkbox label="Ирсэн, явсан цагийг бүртгэнэ" name="track_times" defaultChecked={worker?.track_times} hint="жолооч" />
+      </Panel>
+
+      <Panel title="Хөдөлмөрийн гэрээ">
+        <Grid>
+          <Select
+            label="Гэрээний төрөл"
+            name="contract_type"
+            defaultValue={worker?.contract_type ?? "indefinite"}
+            options={Object.entries(CONTRACT_TYPES).map(([value, label]) => ({ value, label }))}
+          />
+          <Input label="Анх эхэлсэн өдөр" name="contract_start" type="date" defaultValue={worker?.contract_start} hint="Хугацаатай бол. Сунгалт бүрт өөрчлөхгүй." />
+          <Input label="Дуусах өдөр" name="contract_end" type="date" defaultValue={worker?.contract_end} hint="Хугацаатай бол заавал" />
+        </Grid>
+        <p className="mt-2 text-xs text-muted">
+          ХТХ 50.1: хөдөлмөрийн гэрээ хугацаагүй байна. Хугацаатай гэрээ зөвхөн туршилт, улирлын, түр эзгүй ажилтныг орлох, түр ажил зэрэг үндэслэлтэй.
+          50.3: хугацаа дуусахад мэдэгдээгүй, ажилтан үргэлжлүүлэн ажилласан бол гэрээ ижил хугацаагаар сунгагдсанд тооцогдоно.
+          50.4: нийт хугацаа 2 жилээс хэтэрвэл хугацаагүй гэрээнд тооцогдоно. Дуусахаас 30, 14, 7 хоногийн өмнө хүний нөөцөд мэдэгдэл очно.
+        </p>
       </Panel>
 
       <Panel title="Хүүхэд асрах чөлөө">

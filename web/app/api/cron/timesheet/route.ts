@@ -7,6 +7,8 @@ import {
   CHAIN_LABELS,
   addDays,
   approveDeadline,
+  contractDaysLeft,
+  contractOverTwoYears,
   periodEnd,
   periodLabel,
   periodOf,
@@ -22,6 +24,7 @@ import {
  * 1. Хугацааны сүүлийн өдрийн өмнөх өдөр: илгээгээгүй хүснэгтийн оруулагчид сануулна.
  * 2. Хугацаа дууссаны дараа гүйцэтгэх захирал батлах өдөр хүртэл: илгээгээгүй ажилтнуудыг хүний нөөцөд мэдэгдэнэ.
  * 3. Нэг шатанд 1 хоногоос удаан хүлээгдсэн хүснэгтийг тухайн батлагч болон хүний нөөцөд мэдэгдэнэ.
+ * 4. Хугацаатай хөдөлмөрийн гэрээ дуусахаас 30, 14, 7 хоногийн өмнө болон дууссан өдөр хүний нөөцөд мэдэгдэнэ.
  * Мэдэгдэл бүр порталд (notifications) болон и-мэйлээр очно. Нэг өдөр хоёр дуудагдсан ч давхардахгүй.
  * Шаардлагатай: CRON_SECRET, SUPABASE_SECRET_KEY, RESEND_API_KEY.
  */
@@ -128,6 +131,27 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  // 4. Хугацаатай хөдөлмөрийн гэрээ дуусах (ХТХ 50.3: мэдэгдээгүй бол ижил хугацаагаар сунгагдана)
+  for (const w of ws) {
+    const left = contractDaysLeft(w, today);
+    if (left === null || left > 30) continue;
+    // 30, 14, 7 хоног болон дууссан өдөр тус бүр нэг удаа
+    const step = left <= 0 ? 0 : left <= 7 ? 7 : left <= 14 ? 14 : 30;
+    const end = w.contract_end!.replaceAll("-", ".");
+    for (const user_id of hrIds) {
+      notes.push({
+        user_id,
+        kind: "contract_end",
+        ref: `${w.id}:${w.contract_end}:${step}`,
+        title: left > 0 ? `${w.full_name}-ийн хөдөлмөрийн гэрээ ${left} хоногийн дараа (${end}) дуусна` : `${w.full_name}-ийн хөдөлмөрийн гэрээ ${end}-нд дууссан`,
+        body:
+          "Сунгах эсэхийг шийдээд ажилтанд бичгээр мэдэгдэнэ үү. ХТХ 50.3: мэдэгдээгүй, ажилтан үргэлжлүүлэн ажилласан бол гэрээ ижил хугацаагаар сунгагдсанд тооцогдоно." +
+          (contractOverTwoYears(w) ? " Анхаар: нийт хугацаа 2 жилээс хэтэрсэн тул ХТХ 50.4-өөр хугацаагүй гэрээнд тооцогдоно." : ""),
+        link: `/tsag/ajiltan/${w.id}`,
+      });
+    }
+  }
+
   if (!notes.length) return Response.json({ today, created: 0, emailed: 0 });
 
   // Шинээр үүссэнийг л и-мэйлээр илгээнэ (давхардсан нь ignoreDuplicates-ээр алгасагдана)
@@ -154,7 +178,7 @@ export async function GET(request: NextRequest) {
       const { error: mailError } = await resend.emails.send({
         from: process.env.CONTACT_FROM_EMAIL || "Бодь Рэйл <onboarding@resend.dev>",
         to,
-        subject: list.length === 1 ? list[0].title : `Цаг бүртгэл: ${list.length} мэдэгдэл`,
+        subject: list.length === 1 ? list[0].title : `Порталын ${list.length} мэдэгдэл`,
         text,
       });
       if (mailError) console.error("[cron/timesheet] Resend алдаа:", mailError);
