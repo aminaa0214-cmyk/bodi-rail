@@ -6,7 +6,7 @@ import { Grid, Input, Panel, Textarea } from "@/components/admin/fields";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { History, Notice, PageTitle, StatusPill, Tabs } from "@/components/staff/ui";
 import { cn } from "@/lib/cn";
-import { PAY_STATUSES, isMonth, money, monthLabel, pct, qty, type PayResult } from "@/lib/payroll";
+import { LEAVE_LABELS, PAY_STATUSES, isMonth, money, monthLabel, pct, qty, type PayResult } from "@/lib/payroll";
 import { WARNINGS, loadPayMonth, shownHead, shownResult, sumBy, type PayRow } from "@/lib/payroll-server";
 import { fmtDateTime, requireStaff, staffNames } from "@/lib/staff";
 import { GROUPS } from "@/lib/timesheet";
@@ -201,6 +201,7 @@ function SalaryTable({ month, rows, results, draft }: { month: string; rows: Sho
                     {head.name}
                   </Link>
                   <div className="text-[11px] text-muted">{head.position}</div>
+                  {r.leave && LEAVE_LABELS[r.leave] && <div className="text-[11px] font-semibold text-[#9a3b8f]">{LEAVE_LABELS[r.leave]}</div>}
                   {warn && <div className="text-[11px] font-semibold text-[#9a5b00]">{row.warnings.map((w) => WARNINGS[w]).join(" · ")}</div>}
                 </td>
                 <td className="px-2 py-1.5 whitespace-nowrap">{GROUPS[row.worker.grp]}</td>

@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   EMPTY_PROFILE,
   calcPay,
+  childcarePay,
+  monthEnd,
   type PayAccount,
   type PayInputs,
   type PayItem,
@@ -10,7 +12,7 @@ import {
   type PayResult,
   type PayslipHead,
 } from "@/lib/payroll";
-import { addDays, summarize, type Days, type SheetStatus, type Worker } from "@/lib/timesheet";
+import { addDays, onChildcare, summarize, type Days, type SheetStatus, type Worker } from "@/lib/timesheet";
 import { fundDays, loadPeriod } from "@/lib/timesheet-server";
 
 /** Ажилтны мөрийн анхааруулга (цаг бүртгэл батлагдаагүй, цалингийн мэдээлэл алга гэх мэт) */
@@ -75,12 +77,17 @@ export async function loadPayMonth(supabase: SupabaseClient, month: string) {
     const fund1 = fundDays(w, first, month);
     const fund2 = fundDays(w, rest, second);
 
-    const warnings: PayWarning[] = [];
-    if (!profile || !profile.base_salary) warnings.push("no_profile");
-    if (!sheets[0] || !sheets[1]) warnings.push("no_sheet");
-    else if (sheets.some((x) => x?.status !== "approved")) warnings.push("not_approved");
+    // Сар бүтэн хүүхэд асрах чөлөөтэй: цаг бүртгэл, цалингийн мэдээлэл шаардахгүй
+    const childcare = onChildcare(w, month) && onChildcare(w, monthEnd(month));
 
-    const live = calcPay({
+    const warnings: PayWarning[] = [];
+    if (!childcare) {
+      if (!profile || !profile.base_salary) warnings.push("no_profile");
+      if (!sheets[0] || !sheets[1]) warnings.push("no_sheet");
+      else if (sheets.some((x) => x?.status !== "approved")) warnings.push("not_approved");
+    }
+
+    const live = childcare ? childcarePay(profile?.base_salary, Number(monthRow.fund_days) || 0) : calcPay({
       group: w.grp,
       schedule: w.schedule,
       profile: profile ?? EMPTY_PROFILE,

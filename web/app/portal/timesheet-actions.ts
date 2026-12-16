@@ -91,8 +91,13 @@ export async function saveWorker(formData: FormData): Promise<FormResult> {
     user_id: optional(formData, "user_id"),
     track_times: formData.get("track_times") === "on",
     is_active: formData.get("is_active") === "on",
+    childcare_from: optional(formData, "childcare_from"),
+    childcare_until: optional(formData, "childcare_until"),
   };
   if (!row.full_name) return { error: "Овог, нэрийг бөглөнө үү." };
+  if (row.childcare_from && !row.childcare_until) return { error: "Хүүхэд асрах чөлөөний дуусах өдрийг бичнэ үү." };
+  if (row.childcare_from && row.childcare_until && row.childcare_until < row.childcare_from)
+    return { error: "Хүүхэд асрах чөлөөний дуусах өдөр эхэлсэн өдрөөс өмнө байна." };
   if (row.entry_by === "instructor" && !row.instructor_id) return { error: "Хариуцсан зааварлагчийг сонгоно уу." };
   if (row.instructor_id && row.instructor_id === id) return { error: "Ажилтан өөрөө өөрийнхөө зааварлагч байж болохгүй." };
 

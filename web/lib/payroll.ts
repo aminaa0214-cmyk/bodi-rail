@@ -89,6 +89,12 @@ export type PayMonthSettings = {
 
 export const PAY_DEFAULTS = { shi_cap: 910_800, field_rate: 18_000, meal_rate: 20_000 } as const;
 
+/**
+ * Хүүхэд асрах чөлөөтэй ажилтан: цалин олгохгүй, ажил олгогч НДШ-ийг хөдөлмөрийн хөлсний доод хэмжээгээр төлнө
+ * (Tsalin.xlsm: 792,000₮ × 9.5% = 75,240₮). Доод хэмжээ өөрчлөгдвөл min_wage-ийг шинэчилнэ.
+ */
+export const CHILDCARE_SHI = { min_wage: 792_000, er_rate: 0.095 } as const;
+
 /** Нягтлангийн сар бүр оруулдаг утга. Хоосон бол цаг бүртгэлээс, томъёогоор. */
 export type PayInputs = {
   /** Хуваарьт ажиллах хоног (Salary Z). Хоосон бол цаг бүртгэлийн фонд хоног (хоёр хагасын нийлбэр). */
@@ -204,7 +210,15 @@ export type PayResult = {
   net: number;
   /** Ажил олгогчийн НДШ (цалингийн хуудсанд гарахгүй) */
   employerShi: number;
+  /** Цалин олгоогүй, зөвхөн ажил олгогчийн НДШ (shiBase-ээс бодсон): хүүхэд асрах чөлөө эсвэл бусад (Excel-ээс оруулсан) */
+  leave?: keyof typeof LEAVE_LABELS;
+  shiBase?: number;
 };
+
+export const LEAVE_LABELS = {
+  childcare: "Хүүхэд асрах чөлөө: зөвхөн ажил олгогчийн НДШ",
+  unpaid: "Цалин олгоогүй: зөвхөн ажил олгогчийн НДШ",
+} as const;
 
 const num = (v: number | null | undefined, fallback = 0) => (v == null || !Number.isFinite(v) ? fallback : v);
 
@@ -378,6 +392,32 @@ export function calcPay(a: PayCalcArgs): PayResult {
     due: net + advance,
     net,
     employerShi: round2(gross * (num(p.shi_er) + num(p.hi_er) + num(p.ui_er))),
+  };
+}
+
+/** Сар бүтэн хүүхэд асрах чөлөөтэй ажилтны бодолт: бүх олголт, суутгал 0, зөвхөн ажил олгогчийн НДШ */
+export function childcarePay(base: number | null | undefined, fundDays: number): PayResult {
+  const zero = calcPay({
+    group: "office",
+    schedule: "weekdays",
+    profile: { ...EMPTY_PROFILE, base_salary: 0, phone_limit: 0, ard: 0 },
+    settings: { month: "2000-01-01", fund_days: fundDays, shi_cap: 0, field_rate: 0, meal_rate: 0 } as PayMonthSettings,
+    hours: { counted: 0, site: 0, travel: 0, office: 0, normal: 0, ot: 0, night: 0, holiday: 0 },
+    plannedDefault: 0,
+    firstHalf: { counted: 0, fund: 0 },
+    inputs: { advance_pct: 0 },
+  });
+  return {
+    ...zero,
+    base: num(base),
+    fundDays,
+    fundHours: fundDays * 8,
+    hourly: 0,
+    calculated: 0,
+    advance: 0,
+    leave: "childcare",
+    shiBase: CHILDCARE_SHI.min_wage,
+    employerShi: round2(CHILDCARE_SHI.min_wage * CHILDCARE_SHI.er_rate),
   };
 }
 

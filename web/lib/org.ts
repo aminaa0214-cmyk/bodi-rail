@@ -18,6 +18,8 @@ export type OrgPerson = {
   procurement: boolean;
   /** Бүтцэд гүйцэтгэж буй ажлаар нь харуулсан бол албан ёсны албан тушаал */
   official?: string;
+  /** Өнөөдөр хүүхэд асрах чөлөөтэй бол дуусах өдөр (childcare_leave.sql) */
+  childcare_until?: string | null;
 };
 
 /** Албан тушаалаасаа өөр хэлтэст ажилладаг хүн: худалдан авалтын үүрэгтэй бол Санхүү бүртгэлийн хэлтэст */
@@ -121,8 +123,10 @@ export function buildOrg(people: OrgPerson[]): Org {
   const depts = {} as Record<DeptKey, Dept>;
   for (const key of Object.keys(DEPARTMENTS) as DeptKey[]) {
     const d: DeptDef = DEPARTMENTS[key];
-    const heads = byPos(d.head);
-    const members = [...byPos(...(d.positions ?? [])), ...(key === PROCUREMENT.dept ? procurement : [])];
+    // Чөлөөтэй хүн хэлтсийн даргаар биш, ажилтнуудын дунд харагдана
+    const heads = pick((p) => p.position === d.head && !p.childcare_until);
+    const onLeave = byPos(d.head);
+    const members = [...onLeave, ...byPos(...(d.positions ?? [])), ...(key === PROCUREMENT.dept ? procurement : [])];
     const units = (d.units ?? []).map((u): Unit => {
       const unitMembers = byPos(...u.positions);
       const brigades = u.hasBrigades

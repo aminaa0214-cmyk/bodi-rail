@@ -83,6 +83,9 @@ export default async function WorkersPage({ searchParams }: Props) {
                   <td className="px-3 py-2">
                     {GROUPS[w.grp]} · {SCHEDULES[w.schedule]}
                     {w.roster_anchor && <div className="text-xs text-muted">Өөрийн ростер: {fmtDate(w.roster_anchor)}</div>}
+                    {w.childcare_until && w.childcare_until >= todayUB() && (
+                      <div className="text-xs font-bold text-[#9a3b8f]">Хүүхэд асрах чөлөө: {fmtDate(w.childcare_until)} хүртэл</div>
+                    )}
                   </td>
                   <td className="px-3 py-2">
                     {ENTRY_BY[w.entry_by]}
