@@ -45,6 +45,15 @@ export type PayProfile = {
   updated_at?: string;
 };
 
+/** Цалин орох данс (pay_accounts()). by_self = ажилтан өөрөө "Хувийн мэдээлэл"-д оруулсан; эс бөгөөс хүний нөөцийн оруулсан. */
+export type PayAccount = {
+  worker_id: string;
+  user_id: string | null;
+  bank: string | null;
+  account_no: string | null;
+  by_self: boolean;
+};
+
 export const EMPTY_PROFILE: Omit<PayProfile, "worker_id"> = {
   taxpayer_no: null,
   bank: null,

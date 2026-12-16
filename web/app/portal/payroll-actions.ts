@@ -4,10 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { portal } from "@/lib/areas";
 import { INPUT_NUMBER_KEYS, PAY_DEFAULTS, PAY_RULES, defaultMonthFundDays, isMonth, type PayInputs, type PayRule } from "@/lib/payroll";
-import { loadPayMonth } from "@/lib/payroll-server";
-import { requireStaff } from "@/lib/staff";
+import { loadPayAccounts, loadPayMonth } from "@/lib/payroll-server";
+import { requireHr, requireStaff } from "@/lib/staff";
 
-/** Цалин бодолтын үйлдлүүд. Эрхийг RLS (pay_editor) болон pay_act функц эцэслэн шалгана. */
+/** Цалин бодолтын үйлдлүүд. Эрхийг RLS (pay_editor, цалингийн мэдээлэлд зөвхөн hr) болон pay_act функц эцэслэн шалгана. */
 
 export type PayActionResult = { error: string } | undefined;
 
@@ -153,11 +153,18 @@ export async function deletePayMonth(formData: FormData): Promise<PayActionResul
   done("/tsalin-bodolt");
 }
 
-/** Ажилтны цалингийн үндсэн мэдээлэл */
+/**
+ * Ажилтны цалингийн үндсэн мэдээлэл. Зөвхөн хүний нөөц засна.
+ * Дансыг ажилтан өөрөө "Хувийн мэдээлэл"-д оруулна; ажилтан оруулаагүй үед л хүний нөөцийн оруулсан данс хадгалагдана.
+ */
 export async function savePayProfile(formData: FormData): Promise<PayActionResult> {
-  const { supabase, me } = await requirePayEditor();
+  const { supabase, me } = await requireHr();
   const worker_id = str(formData, "worker_id");
   if (!worker_id) return { error: "Ажилтан олдсонгүй." };
+
+  const bySelf = (await loadPayAccounts(supabase)).get(worker_id)?.by_self ?? false;
+  const bankFields: { bank?: string | null; account_no?: string | null } =
+    !bySelf && formData.has("account_no") ? { bank: str(formData, "bank") || null, account_no: str(formData, "account_no") || null } : {};
 
   const money = (name: string) => numOrNull(str(formData, name)) ?? 0;
   const rate = (name: string) => pctOrNull(str(formData, name)) ?? 0;
@@ -165,8 +172,7 @@ export async function savePayProfile(formData: FormData): Promise<PayActionResul
   const row = {
     worker_id,
     taxpayer_no: str(formData, "taxpayer_no") || null,
-    bank: str(formData, "bank") || null,
-    account_no: str(formData, "account_no") || null,
+    ...bankFields,
     emp_code: str(formData, "emp_code") || null,
     grade: str(formData, "grade") || null,
     hired_on: str(formData, "hired_on") || null,
