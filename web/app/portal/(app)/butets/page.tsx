@@ -273,6 +273,9 @@ function Person({ p }: { p: OrgPerson }) {
         <b className="truncate text-[15px] text-navy">{p.full_name}</b>
         <span className="text-[13px] leading-snug text-muted">{p.position}</span>
         {p.official && <span className="text-xs leading-snug text-muted/80">Албан тушаал: {p.official}</span>}
+        {p.childcare_until && (
+          <span className="text-xs font-semibold leading-snug text-[#9a3b8f]">Хүүхэд асрах чөлөөтэй, {p.childcare_until.replaceAll("-", ".")} хүртэл</span>
+        )}
       </div>
     </div>
   );

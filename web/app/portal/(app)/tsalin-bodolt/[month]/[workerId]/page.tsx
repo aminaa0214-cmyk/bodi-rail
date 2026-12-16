@@ -6,7 +6,7 @@ import { Grid, Input, Panel } from "@/components/admin/fields";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { Payslip } from "@/components/staff/payroll/Payslip";
 import { Notice, PageTitle } from "@/components/staff/ui";
-import { PAY_RULES, isMonth, monthLabel, qty, type PayInputs } from "@/lib/payroll";
+import { PAY_RULES, isMonth, monthLabel, moneyOr0, qty, type PayInputs } from "@/lib/payroll";
 import { WARNINGS, loadPayMonth, shownHead, shownResult } from "@/lib/payroll-server";
 import { requireStaff } from "@/lib/staff";
 import { SHEET_STATUSES, addDays, periodLabel } from "@/lib/timesheet";
@@ -50,6 +50,12 @@ export default async function PayWorkerPage({ params }: Props) {
       </PageTitle>
 
       {m.status === "draft" && row.warnings.length > 0 && <Notice tone="info">{row.warnings.map((w) => WARNINGS[w]).join(" · ")}</Notice>}
+      {r.leave && (
+        <Notice tone="info">
+          {r.leave === "childcare" ? "Хүүхэд асрах чөлөөтэй" : "Энэ сард цалин олгоогүй"}. Ажил олгогчийн НДШ {moneyOr0(r.employerShi)}₮-ийг{" "}
+          {moneyOr0(r.shiBase)}₮-өөс бодсон.
+        </Notice>
+      )}
 
       <section className="flex flex-wrap gap-x-6 gap-y-2 rounded-card bg-white p-5 text-sm text-navy">
         <span>{monthLabel(month)}</span>

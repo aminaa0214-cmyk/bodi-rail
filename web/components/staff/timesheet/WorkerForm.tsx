@@ -48,6 +48,22 @@ export function WorkerForm({
         <Checkbox label="Ирсэн, явсан цагийг бүртгэнэ" name="track_times" defaultChecked={worker?.track_times} hint="жолооч" />
       </Panel>
 
+      <Panel title="Хүүхэд асрах чөлөө">
+        <Grid>
+          <Input label="Эхэлсэн өдөр" name="childcare_from" type="date" defaultValue={worker?.childcare_from} hint="Мэдэхгүй бол хоосон үлдээнэ" />
+          <Input
+            label="Дуусах өдөр"
+            name="childcare_until"
+            type="date"
+            defaultValue={worker?.childcare_until}
+            hint="Хүүхэд 3 нас хүрэх өдөр. Эрт ажилдаа орвол ажилд орохын өмнөх өдрийг бичнэ."
+          />
+        </Grid>
+        <p className="mt-2 text-xs text-muted">
+          Чөлөөтэй өдрүүд цаг бүртгэлд PL гэж бөглөгдөнө. Сар бүтэн чөлөөтэй бол цалин олгохгүй, ажил олгогчийн НДШ-ийг хөдөлмөрийн хөлсний доод хэмжээгээр бодно.
+        </p>
+      </Panel>
+
       <Panel title="Оруулах, батлах">
         <Grid>
           <Select label="Цаг оруулагч" name="entry_by" defaultValue={worker?.entry_by ?? "self"} options={Object.entries(ENTRY_BY).map(([value, label]) => ({ value, label }))} />

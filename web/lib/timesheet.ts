@@ -103,7 +103,15 @@ export type Worker = {
   user_id: string | null;
   track_times: boolean;
   is_active: boolean;
+  /** Хүүхэд асрах чөлөө: эхэлсэн өдөр (хоосон бол өмнөөс нь), дуусах өдөр (хамааруулан). childcare_leave.sql ажиллаагүй бол undefined. */
+  childcare_from?: string | null;
+  childcare_until?: string | null;
 };
+
+/** Тухайн өдөр хүүхэд асрах чөлөөтэй эсэх */
+export function onChildcare(w: Pick<Worker, "childcare_from" | "childcare_until">, date: string) {
+  return !!w.childcare_until && date <= w.childcare_until && (!w.childcare_from || date >= w.childcare_from);
+}
 
 export type Crew = { code: "site_a" | "site_b"; label: string; anchor: string };
 
@@ -279,6 +287,10 @@ export function prefill(
     for (const d of Object.keys(days)) {
       if (d >= l.from && d <= l.to && days[d].t !== "rest") days[d] = { t: "al", h: 0 };
     }
+  }
+  // Хүүхэд асрах чөлөөтэй ажлын өдрүүд PL
+  for (const d of Object.keys(days)) {
+    if (onChildcare(w, d) && days[d].t !== "rest") days[d] = { t: "pl", h: 0 };
   }
   return days;
 }
