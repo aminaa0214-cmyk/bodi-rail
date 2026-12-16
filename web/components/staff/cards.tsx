@@ -8,7 +8,8 @@ import { fmtDate } from "@/lib/staff";
 const cardClass =
   "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 rounded-card border border-ph bg-white px-5 py-4 text-navy no-underline hover:border-blue hover:text-navy";
 
-export function PurchaseCard({ row, who }: { row: PurchaseRow; who: string }) {
+/** own: ажилтны өөрийн захиалгын жагсаалтад (/zahialga) нэрийн оронд үүсгэсэн, сүүлд шинэчлэгдсэн огноог харуулна */
+export function PurchaseCard({ row, who, own }: { row: PurchaseRow; who: string; own?: boolean }) {
   const q = selectedQuote(row);
   const items = row.items.slice(0, 3).map((i) => `${i.name} ${i.qty} ${i.unit}`).join(", ") + (row.items.length > 3 ? ` … (+${row.items.length - 3})` : "");
   return (
@@ -22,7 +23,7 @@ export function PurchaseCard({ row, who }: { row: PurchaseRow; who: string }) {
       <span className="col-span-full text-[17px] font-bold break-words">{row.title}</span>
       <span className="col-span-full text-sm text-muted">{items}</span>
       <span className="col-span-full text-sm text-muted tabular-nums">
-        {who} · {fmtDate(row.created_at)}
+        {own ? `Үүсгэсэн ${fmtDate(row.created_at)} · Сүүлд шинэчлэгдсэн ${fmtDate(row.updated_at)}` : `${who} · ${fmtDate(row.created_at)}`}
         {row.needed_by && ` · Шаардлагатай: ${fmtDate(row.needed_by)}`}
         {q && ` · ${q.supplier}, ${money(q.price)}`}
       </span>

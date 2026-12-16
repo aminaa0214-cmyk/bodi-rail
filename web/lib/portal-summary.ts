@@ -62,9 +62,20 @@ export const portalSummary = cache(async () => {
     ...ctx,
     firstName: firstName(me.full_name),
     unread: unread.count ?? 0,
-    /** Удирдлагын хэсэг: үүрэгтэй эсвэл харилцагчийн хүсэлт хуваарилагдсан ажилтан. Бригад, хүн удирддаггүй ажилтанд харагдахгүй. */
-    manage: me.roles.length > 0 || (inquiriesAny.count ?? 0) > 0,
-    can: { hr, chain: chainRoles.length > 0, purchases: purchaseReviewer, inquiries: (inquiriesAny.count ?? 0) > 0, payroll },
+    /**
+     * Удирдах хэсэг: цаг бүртгэл батлах, худалдан авалт хянах, ажилтны хүсэлт шийдвэрлэх, харилцагчийн хүсэлт хариуцах
+     * эсвэл захирал. Бригад, зөвхөн нягтлан (Санхүү хэсэгтэй) зэрэг шийдвэр гаргадаггүй ажилтанд харагдахгүй.
+     */
+    manage: chainRoles.length > 0 || purchaseReviewer || hr || (inquiriesAny.count ?? 0) > 0 || has("ceo"),
+    can: {
+      hr,
+      chain: chainRoles.length > 0,
+      purchases: purchaseReviewer,
+      inquiries: (inquiriesAny.count ?? 0) > 0,
+      payroll,
+      /** Санхүү хэсэг (цэс): зөвхөн Ерөнхий нягтлан бодогч. Захирал цалинг Хяналтын самбараас батална. */
+      finance: has("accountant"),
+    },
     /** Дашбоард хэсэг (компанийн хэмжээний тоо баримт): зөвхөн захирал, хүний нөөц */
     dashboard: hr || has("ceo"),
     counts,

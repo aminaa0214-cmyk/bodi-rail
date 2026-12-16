@@ -42,7 +42,7 @@ export default async function StaffHomePage({ searchParams }: Props) {
           href={portal("/udirdlaga")}
           className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-navy px-6 py-4 text-white no-underline hover:text-white"
         >
-          <span className="text-[17px] font-bold">Удирдлага: таны шийдвэр хүлээж буй {s.pendingTotal} зүйл байна</span>
+          <span className="text-[17px] font-bold">Удирдах: таны шийдвэр хүлээж буй {s.pendingTotal} зүйл байна</span>
           <span className="text-sm font-semibold text-white/80">Хяналтын самбар →</span>
         </Link>
       )}
@@ -64,8 +64,8 @@ export default async function StaffHomePage({ searchParams }: Props) {
           <span className="text-sm text-muted">Бүтнээр эсвэл хэсэгчлэн амрах өргөдөл гаргах</span>
         </Link>
         <Link href={portal("/hudaldan-avalt/shine")} className={card}>
-          <span className="text-[13px] font-bold tracking-[.08em] text-blue-dark uppercase">Шинэ хүсэлт</span>
-          <span className="text-xl font-extrabold">Худалдан авалт, оффисын хангамж</span>
+          <span className="text-[13px] font-bold tracking-[.08em] text-blue-dark uppercase">Шинэ захиалга</span>
+          <span className="text-xl font-extrabold">Захиалга</span>
           <span className="text-sm text-muted">Сэлбэг, багаж, материал эсвэл бичиг хэрэг, ахуйн хэрэглээ</span>
         </Link>
         <Link href={portal("/tsalin")} className={card}>

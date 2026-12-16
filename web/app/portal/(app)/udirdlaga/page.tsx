@@ -51,6 +51,8 @@ export default async function ManagementPage() {
     s.can.hr && { label: "Амралтын өргөдөл", n: counts.leaves, href: portal("/amralt?tab=pending") },
     s.can.inquiries && { label: "Харилцагчийн хүсэлт", n: counts.inquiries, href: portal("/huselt") },
     s.can.hr && { label: "Шинэ анкет", n: counts.applications, href: portal("/hunii-noots/anket?status=new") },
+    // Цалин бодолт цэсэнд зөвхөн нягтлангийн Санхүү хэсэгт байгаа тул захирал батлах цалингаа эндээс нээнэ
+    has("ceo") && { label: "Батлах цалин", n: counts.payroll, href: portal("/tsalin-bodolt") },
   ].filter((t): t is { label: string; n: number; href: string } => !!t);
 
   return (

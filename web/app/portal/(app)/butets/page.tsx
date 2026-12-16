@@ -20,7 +20,7 @@ import { requireStaff } from "@/lib/staff";
 
 export const metadata = { title: "Байгууллагын бүтэц" };
 
-/** Хувийн → Байгууллагын бүтэц: бүх ажилтан харна. Хэлтэс, нэгжийг албан тушаалаар нь бүрдүүлнэ (lib/org.ts). */
+/** Миний → Байгууллагын бүтэц: бүх ажилтан харна. Хэлтэс, нэгжийг албан тушаалаар нь бүрдүүлнэ (lib/org.ts). */
 export default async function OrgPage() {
   const { supabase, has } = await requireStaff();
   const { data, error } = await supabase.rpc("org_chart");
