@@ -242,6 +242,9 @@ export const LEAVE_LABELS = {
   unpaid: "Цалин олгоогүй: зөвхөн ажил олгогчийн НДШ",
 } as const;
 
+/** Excel-д гарт олгох дүн дээр тайлбаргүйгээр гараар нэмсэн дүн: тодруулах хүртэл улаанаар анхааруулна. */
+export const unexplainedExtra = (r: Pick<PayResult, "extra" | "extraNote">) => !!r.extra && !r.extraNote?.trim();
+
 const num = (v: number | null | undefined, fallback = 0) => (v == null || !Number.isFinite(v) ? fallback : v);
 
 /** Excel ROUND(x, 2) */

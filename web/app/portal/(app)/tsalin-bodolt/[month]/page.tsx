@@ -6,7 +6,7 @@ import { Grid, Input, Panel, Textarea } from "@/components/admin/fields";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { History, Notice, PageTitle, StatusPill, Tabs } from "@/components/staff/ui";
 import { cn } from "@/lib/cn";
-import { LEAVE_LABELS, PAY_STATUSES, isMonth, money, monthLabel, pct, qty, type PayResult } from "@/lib/payroll";
+import { LEAVE_LABELS, PAY_STATUSES, isMonth, money, monthLabel, pct, qty, unexplainedExtra, type PayResult } from "@/lib/payroll";
 import { WARNINGS, loadPayMonth, shownHead, shownResult, sumBy, type PayRow } from "@/lib/payroll-server";
 import { fmtDateTime, requireStaff, staffNames } from "@/lib/staff";
 import { GROUPS } from "@/lib/timesheet";
@@ -37,6 +37,7 @@ export default async function PayMonthPage({ params, searchParams }: Props) {
   const rows = data.rows.map((row) => ({ row, r: shownResult(row, m), head: shownHead(row, m) }));
   const results = rows.map((x) => x.r);
   const warned = draft ? data.rows.filter((r) => r.warnings.length) : [];
+  const extras = rows.filter((x) => unexplainedExtra(x.r));
   const advanceTab = tab === "avans";
 
   return (
@@ -50,6 +51,12 @@ export default async function PayMonthPage({ params, searchParams }: Props) {
         <Notice tone="info">
           {warned.length} ажилтны мөрөнд анхааруулга байна (цаг бүртгэл батлагдаагүй, цалингийн мэдээлэл бөглөөгүй гэх мэт). Хүснэгтийн улбар
           шар мөрүүдийг шалгана уу.
+        </Notice>
+      )}
+      {extras.length > 0 && (
+        <Notice tone="error">
+          {extras.length} ажилтны гарт олгох дүн дээр гараар нэмсэн, тайлбаргүй дүн байна: {extras.map((x) => `${x.head.name} (${money(x.r.extra ?? 0)}₮)`).join(", ")}.
+          Юуны мөнгө болохыг тодруулна уу.
         </Notice>
       )}
 
@@ -194,8 +201,9 @@ function SalaryTable({ month, rows, results, draft }: { month: string; rows: Sho
         <tbody>
           {rows.map(({ row, r, head }) => {
             const warn = draft && row.warnings.length > 0;
+            const extra = unexplainedExtra(r);
             return (
-              <tr key={row.worker.id} className={cn("border-t border-ph align-top", warn && "bg-[#fff4e0]")}>
+              <tr key={row.worker.id} className={cn("border-t border-ph align-top", warn && "bg-[#fff4e0]", extra && "bg-[#fdecea]")}>
                 <td className="px-2 py-1.5">
                   <Link href={portal(`/tsalin-bodolt/${month}/${row.worker.id}`)} className="font-bold">
                     {head.name}
@@ -203,6 +211,11 @@ function SalaryTable({ month, rows, results, draft }: { month: string; rows: Sho
                   <div className="text-[11px] text-muted">{head.position}</div>
                   {r.leave && LEAVE_LABELS[r.leave] && <div className="text-[11px] font-semibold text-[#9a3b8f]">{LEAVE_LABELS[r.leave]}</div>}
                   {warn && <div className="text-[11px] font-semibold text-[#9a5b00]">{row.warnings.map((w) => WARNINGS[w]).join(" · ")}</div>}
+                  {extra && (
+                    <div className="text-[11px] font-semibold text-[#c62828]">
+                      Гараар нэмсэн {money(r.extra ?? 0)}₮, тайлбаргүй
+                    </div>
+                  )}
                 </td>
                 <td className="px-2 py-1.5 whitespace-nowrap">{GROUPS[row.worker.grp]}</td>
                 <td className={tdn}>{money(r.base)}</td>
