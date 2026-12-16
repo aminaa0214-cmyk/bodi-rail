@@ -57,10 +57,10 @@ export default async function TimesheetPage({ searchParams }: Props) {
     };
   };
 
-  // Оруулах: өөрийн, хариуцсан бригадын, (хүний нөөц) хүний нөөцийн оруулдаг ажилтнууд
-  const mine = active
-    .filter((w) => canEnter(w, me, has, data.workers))
-    .sort((a, b) => Number(b.user_id === me.user_id) - Number(a.user_id === me.user_id));
+  // Миний: зөвхөн өөрийн хүснэгт (хэн оруулдгаас үл хамааран)
+  const own = active.filter((w) => w.user_id === me.user_id);
+  // Удирдах → Оруулах: миний цагийг нь оруулдаг бусад ажилтан (бригад, хүний нөөцийн оруулдаг)
+  const others = active.filter((w) => w.user_id !== me.user_id && canEnter(w, me, has, data.workers));
   // Хянах: миний үүрэгтэй шатанд байгаа хүснэгтүүд, шат бүрээр
   const myRoles = (Object.keys(CHAIN_LABELS) as ChainRole[]).filter((r) => has(r));
   const reviewByRole = myRoles
@@ -69,23 +69,27 @@ export default async function TimesheetPage({ searchParams }: Props) {
   const reviewCount = reviewByRole.reduce((n, g) => n + g.workers.length, 0);
   const seesAll = has("hr") || has("ceo");
 
+  /** Удирдах хэсгийн табууд: бусдын цаг оруулах, хянах/батлах, бүх ажилтан */
+  const manages = others.length > 0 || myRoles.length > 0 || seesAll;
   const tab =
-    sp.tab === "enter" || sp.tab === "review" || (sp.tab === "all" && seesAll)
-      ? sp.tab
-      : reviewCount
-        ? "review"
-        : mine.length
-          ? "enter"
-          : seesAll
-            ? "all"
-            : "enter";
+    sp.tab === "mine" || !manages
+      ? "mine"
+      : sp.tab === "enter" || sp.tab === "review" || (sp.tab === "all" && seesAll)
+        ? sp.tab
+        : reviewCount
+          ? "review"
+          : others.length
+            ? "enter"
+            : seesAll
+              ? "all"
+              : "review";
   const key = (rows: Worker[]) => `${period}:${tab}:${rows.map((w) => { const s = data.sheets.get(w.id); return s ? `${s.status}${s.step}` : "-"; }).join(",")}`;
   const today = todayUB();
 
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle title="Цаг бүртгэл">
-        {has("hr") && (
+      <PageTitle title={tab === "mine" ? "Миний цаг бүртгэл" : "Цагийн бүртгэл"}>
+        {has("hr") && tab !== "mine" && (
           <div className="flex flex-wrap gap-2">
             <Link href={portal("/tsag/ajiltan")} className={buttonClass({ variant: "white", size: "sm", className: "border border-line" })}>
               Ажилтан, тохиргоо
@@ -125,24 +129,48 @@ export default async function TimesheetPage({ searchParams }: Props) {
         </div>
       </div>
 
-      <Tabs
-        items={[
-          { href: `?p=${period}&tab=enter`, label: "Оруулах", active: tab === "enter" },
-          { href: `?p=${period}&tab=review`, label: "Хянах, батлах", active: tab === "review", count: reviewCount },
-          ...(seesAll ? [{ href: `?p=${period}&tab=all`, label: "Бүх ажилтан", active: tab === "all" }] : []),
-        ]}
-      />
+      {tab !== "mine" && (
+        <Tabs
+          items={[
+            ...(others.length || has("hr") ? [{ href: `?p=${period}&tab=enter`, label: "Ажилтны цаг оруулах", active: tab === "enter" }] : []),
+            { href: `?p=${period}&tab=review`, label: "Хянах, батлах", active: tab === "review", count: reviewCount },
+            ...(seesAll ? [{ href: `?p=${period}&tab=all`, label: "Бүх ажилтан", active: tab === "all" }] : []),
+          ]}
+        />
+      )}
 
-      {tab === "enter" &&
-        (mine.length ? (
+      {tab === "mine" &&
+        (own.length ? (
           <section className="flex flex-col gap-3">
             <p className="text-sm text-muted">
-              Хүснэгт ажилтны загвараар урьдчилан бөглөгдсөн. Зөвхөн өөр байсан өдрүүдийг засаад, хугацааны сүүлийн өдөр илгээнэ үү.
+              {own.some((w) => canEnter(w, me, has, data.workers))
+                ? "Хүснэгт таны загвараар урьдчилан бөглөгдсөн. Зөвхөн өөр байсан өдрүүдийг засаад, хугацааны сүүлийн өдөр илгээнэ үү."
+                : "Таны цагийг зааварлагч эсвэл хүний нөөц оруулдаг. Энд зөвхөн харна."}
             </p>
-            <TimesheetGrid key={key(mine)} period={period} dates={dates} holidays={holidays} rows={mine.map(row)} mode="enter" hr={has("hr")} />
+            <TimesheetGrid
+              key={key(own)}
+              period={period}
+              dates={dates}
+              holidays={holidays}
+              rows={own.map(row)}
+              mode={own.some((w) => canEnter(w, me, has, data.workers)) ? "enter" : "view"}
+              hr={has("hr")}
+            />
           </section>
         ) : (
-          <Empty>Танд цаг оруулах ажилтан алга. Хүний нөөцөөр таны нэвтрэх бүртгэлийг цаг бүртгэлийн ажилтантай холбуулна уу.</Empty>
+          <Empty>Таны нэвтрэх бүртгэл цаг бүртгэлийн ажилтантай холбогдоогүй байна. Хүний нөөцөд хандана уу.</Empty>
+        ))}
+
+      {tab === "enter" &&
+        (others.length ? (
+          <section className="flex flex-col gap-3">
+            <p className="text-sm text-muted">
+              Таны цагийг нь оруулдаг ажилтнууд. Хүснэгт ажилтны загвараар урьдчилан бөглөгдсөн. Зөвхөн өөр байсан өдрүүдийг засаад, хугацааны сүүлийн өдөр илгээнэ үү.
+            </p>
+            <TimesheetGrid key={key(others)} period={period} dates={dates} holidays={holidays} rows={others.map(row)} mode="enter" hr={has("hr")} />
+          </section>
+        ) : (
+          <Empty>Танд цагийг нь оруулах ажилтан алга.</Empty>
         ))}
 
       {tab === "review" &&

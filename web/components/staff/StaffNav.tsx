@@ -14,7 +14,7 @@ const under = (path: string, sub: string) => path === portal(sub) || path.starts
 export type StaffNavProps = {
   manage: boolean;
   dashboard: boolean;
-  can: { hr: boolean; chain: boolean; purchases: boolean; inquiries: boolean; payroll: boolean; finance: boolean };
+  can: { hr: boolean; chain: boolean; entersOthers: boolean; purchases: boolean; inquiries: boolean; payroll: boolean; finance: boolean };
   counts: { sheets: number; purchases: number; leaves: number; inquiries: number; applications: number; payroll: number };
   pendingTotal: number;
   myReturned: number;
@@ -34,7 +34,8 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
 
   const personal: Item[] = [
     { href: portal(), label: "Нүүр", active: (p) => p === portal() },
-    { href: portal("/tsag?tab=enter"), label: "Цаг бүртгэл", active: (p, t) => under(p, "/tsag") && !under(p, "/tsag/ajiltan") && t !== "review" && t !== "all" },
+    // Зөвхөн өөрийн хүснэгт. Бусдын цаг оруулах, хянах нь Удирдах хэсэгт.
+    { href: portal("/tsag?tab=mine"), label: "Цаг бүртгэл", active: (p, t) => p === portal("/tsag") && (t === "mine" || t === "") },
     { href: portal("/tsalin"), label: "Цалингийн хуудас", active: (p) => under(p, "/tsalin") },
     { href: portal("/amralt?tab=mine"), label: "Ээлжийн амралт", active: (p, t) => under(p, "/amralt") && t !== "pending" && t !== "all" },
     { href: portal("/kpi"), label: "KPI", active: (p) => under(p, "/kpi") },
@@ -53,8 +54,15 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
 
   const management: Item[] = [
     { href: portal("/udirdlaga"), label: "Хяналтын самбар", count: pendingTotal, active: (p) => under(p, "/udirdlaga") },
-    ...(can.chain
-      ? [{ href: portal("/tsag?tab=review"), label: "Цагийн бүртгэл", count: counts.sheets, active: (p: string, t: string) => p === portal("/tsag") && (t === "review" || t === "all") }]
+    ...(can.chain || can.entersOthers
+      ? [
+          {
+            href: portal(can.chain ? "/tsag?tab=review" : "/tsag?tab=enter"),
+            label: "Цагийн бүртгэл",
+            count: counts.sheets,
+            active: (p: string, t: string) => (p === portal("/tsag") && (t === "enter" || t === "review" || t === "all")) || (under(p, "/tsag") && !under(p, "/tsag/ajiltan") && p !== portal("/tsag")),
+          },
+        ]
       : []),
     ...(can.purchases
       ? [{ href: portal("/hudaldan-avalt?tab=todo"), label: "Худалдан авалт", count: counts.purchases, active: (p: string, t: string) => under(p, "/hudaldan-avalt") && (t === "todo" || t === "all") }]

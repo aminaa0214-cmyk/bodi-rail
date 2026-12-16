@@ -106,9 +106,30 @@ export type Worker = {
   /** Хүүхэд асрах чөлөө: эхэлсэн өдөр (хоосон бол өмнөөс нь), дуусах өдөр (хамааруулан). childcare_leave.sql ажиллаагүй бол undefined. */
   childcare_from?: string | null;
   childcare_until?: string | null;
+  /** Хөдөлмөрийн гэрээ: хугацаагүй/хугацаатай, дуусах өдөр (contract_terms.sql). Ажиллаагүй бол undefined. */
+  contract_type?: ContractType;
+  contract_start?: string | null;
+  contract_end?: string | null;
 };
 
 /** Тухайн өдөр хүүхэд асрах чөлөөтэй эсэх */
+export type ContractType = "indefinite" | "fixed";
+export const CONTRACT_TYPES: Record<ContractType, string> = { indefinite: "Хугацаагүй", fixed: "Хугацаатай" };
+
+/** Хугацаатай гэрээ дуусахад үлдсэн хоног (дууссан бол сөрөг), хугацаагүй бол null */
+export function contractDaysLeft(w: Pick<Worker, "contract_type" | "contract_end">, today: string) {
+  if (w.contract_type !== "fixed" || !w.contract_end) return null;
+  return Math.round((Date.parse(w.contract_end) - Date.parse(today)) / 86_400_000);
+}
+
+/** ХТХ 50.4: хугацаатай гэрээний нийт хугацаа 2 жилээс хэтэрвэл хугацаагүйд тооцогдоно */
+export function contractOverTwoYears(w: Pick<Worker, "contract_type" | "contract_start" | "contract_end">) {
+  if (w.contract_type !== "fixed" || !w.contract_start || !w.contract_end) return false;
+  const limit = new Date(w.contract_start);
+  limit.setFullYear(limit.getFullYear() + 2);
+  return w.contract_end > limit.toISOString().slice(0, 10);
+}
+
 export function onChildcare(w: Pick<Worker, "childcare_from" | "childcare_until">, date: string) {
   return !!w.childcare_until && date <= w.childcare_until && (!w.childcare_from || date >= w.childcare_from);
 }

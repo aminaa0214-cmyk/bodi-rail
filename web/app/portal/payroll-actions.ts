@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { portal } from "@/lib/areas";
-import { INPUT_NUMBER_KEYS, PAY_DEFAULTS, PAY_RULES, defaultMonthFundDays, isMonth, type PayInputs, type PayRule } from "@/lib/payroll";
+import { INPUT_NUMBER_KEYS, PAY_RULES, payDefaults, defaultMonthFundDays, isMonth, type PayInputs, type PayRule } from "@/lib/payroll";
 import { loadPayAccounts, loadPayMonth } from "@/lib/payroll-server";
 import { requireHr, requireStaff } from "@/lib/staff";
 
@@ -45,7 +45,7 @@ export async function createPayMonth(formData: FormData): Promise<PayActionResul
   if (!isMonth(month)) return { error: "Сараа сонгоно уу." };
   const { data: hol } = await supabase.from("ts_holidays").select("day");
   const fund = defaultMonthFundDays(month, new Set((hol ?? []).map((h) => h.day as string)));
-  const { error } = await supabase.from("pay_months").insert({ month, fund_days: fund, ...PAY_DEFAULTS });
+  const { error } = await supabase.from("pay_months").insert({ month, fund_days: fund, ...payDefaults(month) });
   if (error) {
     if (error.message.includes("duplicate key")) return done(`/tsalin-bodolt/${month}`);
     return { error: `Сар нээж чадсангүй: ${error.message}` };

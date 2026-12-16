@@ -6,7 +6,7 @@ import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { Notice, PageTitle } from "@/components/staff/ui";
 import { buttonClass } from "@/components/ui/Button";
 import { fmtDate, requireStaff } from "@/lib/staff";
-import { CHAIN_LABELS, ENTRY_BY, GROUPS, SCHEDULES, todayUB, type Crew, type Worker } from "@/lib/timesheet";
+import { CHAIN_LABELS, ENTRY_BY, GROUPS, SCHEDULES, contractDaysLeft, todayUB, type Crew, type Worker } from "@/lib/timesheet";
 
 type Props = { searchParams: Promise<{ saved?: string }> };
 
@@ -83,6 +83,11 @@ export default async function WorkersPage({ searchParams }: Props) {
                   <td className="px-3 py-2">
                     {GROUPS[w.grp]} · {SCHEDULES[w.schedule]}
                     {w.roster_anchor && <div className="text-xs text-muted">Өөрийн ростер: {fmtDate(w.roster_anchor)}</div>}
+                    {w.contract_type === "fixed" && w.contract_end && (
+                      <div className={(contractDaysLeft(w, todayUB()) ?? 99) <= 30 ? "text-xs font-bold text-[#c62828]" : "text-xs text-muted"}>
+                        Хугацаатай гэрээ: {fmtDate(w.contract_end)} хүртэл
+                      </div>
+                    )}
                     {w.childcare_until && w.childcare_until >= todayUB() && (
                       <div className="text-xs font-bold text-[#9a3b8f]">Хүүхэд асрах чөлөө: {fmtDate(w.childcare_until)} хүртэл</div>
                     )}

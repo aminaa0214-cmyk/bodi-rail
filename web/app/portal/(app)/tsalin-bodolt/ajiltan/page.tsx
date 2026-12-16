@@ -3,10 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Notice, PageTitle } from "@/components/staff/ui";
 import { cn } from "@/lib/cn";
-import { PAY_RULES, money, pct, type PayProfile } from "@/lib/payroll";
+import { MIN_WAGES, PAY_RULES, minWage, money, pct, type PayProfile } from "@/lib/payroll";
 import { loadPayAccounts } from "@/lib/payroll-server";
 import { requireStaff } from "@/lib/staff";
-import { GROUPS, type Worker } from "@/lib/timesheet";
+import { GROUPS, onChildcare, todayUB, type Worker } from "@/lib/timesheet";
 
 export const metadata = { title: "Ажилтны цалингийн мэдээлэл" };
 
@@ -26,6 +26,14 @@ export default async function PayProfilesPage({ searchParams }: Props) {
   const by = new Map(((profiles ?? []) as PayProfile[]).map((p) => [p.worker_id, p]));
   const list = (workers ?? []) as Worker[];
   const missing = list.filter((w) => !by.get(w.id)?.base_salary).length;
+  // ХТХ 107.4: үндсэн цалин хөдөлмөрийн хөлсний доод хэмжээнээс бага байж болохгүй. Одоогийн болон дараагийн шинэчлэлийг шалгана.
+  const today = todayUB();
+  const upcoming = MIN_WAGES.find((m) => m.from > today);
+  const checkWage = upcoming ? upcoming.amount : minWage(today.slice(0, 8) + "01");
+  const lowWage = list.filter((w) => {
+    const b = by.get(w.id)?.base_salary;
+    return !!b && b < checkWage && !onChildcare(w, today);
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,6 +43,13 @@ export default async function PayProfilesPage({ searchParams }: Props) {
         Үндсэн цалин, зэрэг, НДШ-ийн хувь зэргийг хүний нөөц оруулна{has("hr") ? "" : ", нягтлан зөвхөн харна"}. Цалингийн дансыг ажилтан
         өөрөө &quot;Хувийн мэдээлэл&quot; хэсэгт оруулна. Ажилтан оруулаагүй бол хүний нөөцийн оруулсан данс ашиглагдана.
       </p>
+      {lowWage.length > 0 && (
+        <Notice tone="error">
+          {lowWage.length} ажилтны үндсэн цалин хөдөлмөрийн хөлсний доод хэмжээ {money(checkWage)}₮-өөс бага байна
+          {upcoming ? ` (${upcoming.from.replaceAll("-", ".")}-ээс мөрдөнө)` : ""}: {lowWage.map((w) => w.full_name).join(", ")}. ХТХ 107.4-ийн дагуу
+          үндсэн цалинг доод хэмжээнээс багагүй болгоно уу. Цагаар ажилладаг бол хамаарахгүй.
+        </Notice>
+      )}
       {missing > 0 && <Notice tone="info">{missing} ажилтны цалингийн мэдээлэл бөглөөгүй байна. Бөглөөгүй ажилтны цалин 0 гэж бодогдоно.</Notice>}
       <div className="overflow-x-auto rounded-card bg-white">
         <table className="w-full min-w-[860px] text-sm text-navy">

@@ -93,11 +93,17 @@ export async function saveWorker(formData: FormData): Promise<FormResult> {
     is_active: formData.get("is_active") === "on",
     childcare_from: optional(formData, "childcare_from"),
     childcare_until: optional(formData, "childcare_until"),
+    contract_type: str(formData, "contract_type") === "fixed" ? "fixed" : "indefinite",
+    contract_start: str(formData, "contract_type") === "fixed" ? optional(formData, "contract_start") : null,
+    contract_end: str(formData, "contract_type") === "fixed" ? optional(formData, "contract_end") : null,
   };
   if (!row.full_name) return { error: "Овог, нэрийг бөглөнө үү." };
   if (row.childcare_from && !row.childcare_until) return { error: "Хүүхэд асрах чөлөөний дуусах өдрийг бичнэ үү." };
   if (row.childcare_from && row.childcare_until && row.childcare_until < row.childcare_from)
     return { error: "Хүүхэд асрах чөлөөний дуусах өдөр эхэлсэн өдрөөс өмнө байна." };
+  if (row.contract_type === "fixed" && !row.contract_end) return { error: "Хугацаатай гэрээний дуусах өдрийг бичнэ үү." };
+  if (row.contract_start && row.contract_end && row.contract_end < row.contract_start)
+    return { error: "Гэрээ дуусах өдөр эхэлсэн өдрөөс өмнө байна." };
   if (row.entry_by === "instructor" && !row.instructor_id) return { error: "Хариуцсан зааварлагчийг сонгоно уу." };
   if (row.instructor_id && row.instructor_id === id) return { error: "Ажилтан өөрөө өөрийнхөө зааварлагч байж болохгүй." };
 
