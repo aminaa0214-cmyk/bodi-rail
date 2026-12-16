@@ -33,6 +33,7 @@ export function Payslip({ month, head, r }: { month: string; head: PayslipHead; 
     { mn: "АРД тэтгэврийн хуримтлал", en: "ARD pension", total: r.ard },
     { mn: "Бусад суутгал", en: "Other Deductions", total: r.otherDeduction },
     { mn: "Тэтгэмж", en: "Sick Leave Allowance", total: r.sickAllowance },
+    ...(r.extra ? [{ mn: r.extraNote ? `Бусад олголт: ${r.extraNote}` : "Бусад олголт", en: "Other Payment", total: r.extra }] : []),
   ];
 
   return (
