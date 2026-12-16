@@ -195,6 +195,9 @@ export type PayResult = {
   otherDeduction: number;
   otherDeductionNote: string | null;
   sickAllowance: number;
+  /** Татварын дараа нэмж олгосон дүн (Excel-ээс оруулсан саруудад гараар нэмсэн дүн) */
+  extra?: number;
+  extraNote?: string | null;
   totalDeduction: number;
   /** Олговол зохих = гарт олгох + урьдчилгаа (аль хэдийн олгосон) */
   due: number;
@@ -389,6 +392,8 @@ export type PayStatus = keyof typeof PAY_STATUSES;
 
 export type PayMonth = PayMonthSettings & {
   status: PayStatus;
+  /** excel = Tsalin.xlsm-ээс бэлэн дүнгээр оруулсан (засварт нээхгүй). payroll_3_import.sql-ээс өмнө байхгүй. */
+  source?: "portal" | "excel";
   note: string | null;
   submitted_at: string | null;
   submitted_by: string | null;

@@ -117,7 +117,7 @@ export default async function PayMonthPage({ params, searchParams }: Props) {
             </div>
           </ActionForm>
         )}
-        {editor && m.status === "approved" && (
+        {editor && m.status === "approved" && m.source !== "excel" && (
           <ActionForm action={actPayMonth}>
             <input type="hidden" name="month" value={month} />
             <Textarea label="Засварт нээх шалтгаан" name="note" rows={2} required />
@@ -132,7 +132,8 @@ export default async function PayMonthPage({ params, searchParams }: Props) {
         {m.status === "review" && !ceo && <p className="text-sm text-muted">Гүйцэтгэх захирал батлахыг хүлээж байна.</p>}
         {m.status === "approved" && (
           <p className="text-sm text-muted">
-            Батлагдсан{m.approved_at ? `: ${fmtDateTime(m.approved_at)}` : ""}. Ажилтнууд порталын &quot;Цалингийн хуудас&quot; хэсгээс өөрийн хуудсыг харна.
+            {m.source === "excel" ? "Excel-ээс (Tsalin.xlsm) бэлэн дүнгээр оруулсан тул засварт нээхгүй" : `Батлагдсан${m.approved_at ? `: ${fmtDateTime(m.approved_at)}` : ""}`}. Ажилтнууд
+            порталын &quot;Цалингийн хуудас&quot; хэсгээс өөрийн хуудсыг харна.
           </p>
         )}
       </section>
