@@ -1,7 +1,7 @@
 import { portal } from "@/lib/areas";
 import Link from "next/link";
 import { saveMyProfile } from "@/app/portal/actions";
-import { Checkbox, FileInput, Grid, Input, Panel, Textarea } from "@/components/admin/fields";
+import { Grid, Input, Panel, Textarea } from "@/components/admin/fields";
 import { StaffAvatar } from "@/components/staff/Avatar";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { Info, InfoGrid, Notice, PageTitle } from "@/components/staff/ui";
@@ -33,6 +33,7 @@ export default async function MyProfilePage({ searchParams }: Props) {
           <div className="flex min-w-0 flex-col">
             <b className="text-xl text-navy">{me.full_name}</b>
             <span className="text-sm text-muted">{me.position || "Ажилтан"}</span>
+            <span className="text-xs text-muted">Зургаа солих бол дээд талын нэрний өмнөх зураг дээр дарна.</span>
           </div>
         </div>
         <InfoGrid>
@@ -48,15 +49,6 @@ export default async function MyProfilePage({ searchParams }: Props) {
       </Panel>
 
       <ActionForm action={saveMyProfile} className="gap-6">
-        <Panel title="Зураг">
-          {me.photo_url && <Checkbox label="Зургийг хасах" name="photo_remove" />}
-          <FileInput
-            label={me.photo_url ? "Зургийг солих" : "Зураг оруулах"}
-            name="photo_file"
-            hint="Нүүр төвд байрласан, дөрвөлжин зураг тохиромжтой. JPG, PNG, WEBP."
-          />
-        </Panel>
-
         <Panel title="Хувийн мэдээлэл">
           <Grid>
             <Input label="Утас" name="phone" type="tel" autoComplete="tel" defaultValue={profile?.phone} />

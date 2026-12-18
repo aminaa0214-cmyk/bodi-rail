@@ -1,9 +1,11 @@
 import { saveStaff } from "@/app/portal/hr-actions";
 import { AdminForm } from "@/components/admin/AdminForm";
 import { Checkbox, FileInput, Grid, Input, Panel } from "@/components/admin/fields";
+import { departmentOf } from "@/lib/org";
 import { ROLES, ROLE_KEYS, type Staff } from "@/lib/staff";
 
 export function StaffForm({ staff, canSetPassword }: { staff?: Staff; canSetPassword: boolean }) {
+  const auto = staff ? departmentOf(staff.position, staff.roles.includes("procurement")) : null;
   return (
     <AdminForm action={saveStaff}>
       <input type="hidden" name="user_id" value={staff?.user_id ?? ""} />
@@ -19,7 +21,11 @@ export function StaffForm({ staff, canSetPassword }: { staff?: Staff; canSetPass
             readOnly={!!staff}
             hint={staff ? "И-мэйлийг Supabase → Authentication хэсгээс өөрчилнө" : undefined}
           />
-          <Input label="Хэлтэс, нэгж" name="department" defaultValue={staff?.department} />
+          {staff && auto ? (
+            <Input label="Хэлтэс, нэгж" name="department" defaultValue={auto} readOnly hint="Албан тушаалаас автоматаар (Байгууллагын бүтэц). Албан тушаалыг солиход өөрчлөгдөнө." />
+          ) : (
+            <Input label="Хэлтэс, нэгж" name="department" defaultValue={staff?.department} hint="Бүтцэд байгаа албан тушаалд автоматаар бөглөгдөнө. Бүтцэд байхгүй бол бичнэ." />
+          )}
           <Input label="Албан тушаал" name="position" defaultValue={staff?.position} />
           <Input label="Ажилд орсон огноо" name="hired_on" type="date" defaultValue={staff?.hired_on} />
           <Input

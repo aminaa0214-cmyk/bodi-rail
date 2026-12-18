@@ -93,15 +93,31 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
 
   const reports: Item[] = [{ href: portal("/dashboard/hunii-noots"), label: "Хүний нөөц", active: (p) => under(p, "/dashboard/hunii-noots") }];
 
+  const right = manage || can.hr || can.finance;
+
   return (
-    // Хүний нөөцийн цэс урт тул дэлгэцээс өндөр бол цэс дотроо гүйлгэнэ
-    <nav aria-label="Порталын цэс" className="flex flex-col gap-4 md:sticky md:top-6 md:max-h-[calc(100dvh-3rem)] md:overflow-y-auto print:hidden">
-      <Section title="Миний" items={personal} pathname={pathname} tab={tab} />
-      {manage && <Section title="Удирдах" items={management} pathname={pathname} tab={tab} tone="dark" />}
-      {can.hr && <Section title="Хүний нөөц" items={hrItems} pathname={pathname} tab={tab} tone="dark" />}
-      {can.finance && <Section title="Санхүү" items={finance} pathname={pathname} tab={tab} tone="dark" />}
-      {dashboard && <Section title="Дашбоард" items={reports} pathname={pathname} tab={tab} tone="ocean" />}
-    </nav>
+    // md: хоёр цэс зүүн баганад дараалан (нэг гүйлгэгчтэй). xl: wrapper "contents" болж,
+    // Миний/Дашбоард зүүн (1-р багана), Удирдах/Хүний нөөц/Санхүү баруун (3-р багана) талд тус тусдаа наалдана.
+    // Цэс урт бол дэлгэцээс өндөр үед цэс дотроо гүйлгэнэ.
+    <div className="flex flex-col gap-4 md:sticky md:top-6 md:max-h-[calc(100dvh-3rem)] md:overflow-y-auto xl:contents print:hidden">
+      <nav
+        aria-label="Миний цэс"
+        className="flex flex-col gap-4 xl:sticky xl:top-6 xl:col-start-1 xl:row-start-1 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto print:hidden"
+      >
+        <Section title="Миний" items={personal} pathname={pathname} tab={tab} />
+        {dashboard && <Section title="Дашбоард" items={reports} pathname={pathname} tab={tab} tone="ocean" />}
+      </nav>
+      {right && (
+        <nav
+          aria-label="Удирдах цэс"
+          className="flex flex-col gap-4 xl:sticky xl:top-6 xl:col-start-3 xl:row-start-1 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto print:hidden"
+        >
+          {manage && <Section title="Удирдах" items={management} pathname={pathname} tab={tab} tone="dark" />}
+          {can.hr && <Section title="Хүний нөөц" items={hrItems} pathname={pathname} tab={tab} tone="dark" />}
+          {can.finance && <Section title="Санхүү" items={finance} pathname={pathname} tab={tab} tone="dark" />}
+        </nav>
+      )}
+    </div>
   );
 }
 

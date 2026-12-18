@@ -12,7 +12,7 @@ export default function PortalRootLayout({ children }: { children: React.ReactNo
   return (
     <div className="min-h-screen bg-soft print:bg-white">
       <div className="print:hidden">
-        <AreaHeader home={portal()} label="Портал" />
+        <AreaHeader home={portal()} label="Портал" wide />
       </div>
       <main>{children}</main>
     </div>
