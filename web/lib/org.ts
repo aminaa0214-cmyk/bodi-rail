@@ -88,6 +88,34 @@ export type Dept = {
 };
 export type Org = { top: Map<string, OrgPerson[]>; depts: Record<DeptKey, Dept>; unassigned: OrgPerson[]; total: number };
 
+/** Гүйцэтгэх захирал, Ерөнхий инженер: хэлтэст хамаарахгүй */
+export const MANAGEMENT = "Удирдлага";
+
+/**
+ * Албан тушаалаас хэлтэс, нэгжийн нэр (бүтцийн хуудастай ижил дүрмээр): "Хөдлөх бүрэлдэхүүний хэлтэс, Зүтгүүрийн нэгж".
+ * Худалдан авалтын үүрэгтэй бол Санхүү бүртгэлийн хэлтэс. Бүтцэд байхгүй албан тушаал бол null.
+ */
+export function departmentOf(position: string | null | undefined, procurement = false): string | null {
+  const pos = position?.trim() ?? "";
+  if (procurement) return DEPARTMENTS[PROCUREMENT.dept].title;
+  if (pos === CEO || pos === CHIEF_ENGINEER) return MANAGEMENT;
+  if (pos === INSTRUCTOR || BRIGADE_POSITIONS.includes(pos)) {
+    const loco = DEPARTMENTS.rolling.units.find((u) => u.hasBrigades)!;
+    return `${DEPARTMENTS.rolling.title}, ${loco.title}`;
+  }
+  for (const d of Object.values(DEPARTMENTS) as DeptDef[]) {
+    if (pos === d.head || d.positions?.includes(pos)) return d.title;
+    const unit = d.units?.find((u) => u.positions.includes(pos));
+    if (unit) return `${d.title}, ${unit.title}`;
+  }
+  return null;
+}
+
+/** Ажилтны хэлтэс: бүтцэд байгаа албан тушаал бол автоматаар, үгүй бол хүний нөөцийн бичсэн (staff.department) */
+export function staffDepartment(s: { department: string | null; position: string | null; roles: readonly string[] }) {
+  return departmentOf(s.position, s.roles.includes("procurement")) ?? s.department;
+}
+
 /** Бригадын гишүүдийн дийлэнх нь аль бүлэгт (Сайт-A, Сайт-Б) байгаа вэ */
 function mainGroup(people: OrgPerson[]) {
   const n = new Map<Group, number>();

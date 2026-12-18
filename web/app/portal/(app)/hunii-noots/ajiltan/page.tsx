@@ -2,6 +2,7 @@ import { portal } from "@/lib/areas";
 import Link from "next/link";
 import { AdminHeader, AdminList, AdminRow, Badge } from "@/components/admin/list";
 import { StaffAvatar } from "@/components/staff/Avatar";
+import { staffDepartment } from "@/lib/org";
 import { requireHr } from "@/lib/staff";
 import { ROLES, type Staff } from "@/lib/staff";
 
@@ -29,7 +30,7 @@ export default async function AdminStaffPage() {
             }
             meta={
               <>
-                <span>{[s.position, s.department, s.email].filter(Boolean).join(" · ")}</span>
+                <span>{[s.position, staffDepartment(s), s.email].filter(Boolean).join(" · ")}</span>
                 {s.roles.map((r) => (
                   <span key={r} className="rounded-full bg-sky px-2.5 py-0.5 text-xs font-bold text-blue-dark">
                     {ROLES[r]}

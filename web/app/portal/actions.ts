@@ -92,27 +92,35 @@ export async function saveMyProfile(formData: FormData): Promise<StaffResult> {
     .upsert({ user_id: me.user_id, ...row, birth_date: birth, updated_at: new Date().toISOString() });
   if (error) return fail(`Хадгалж чадсангүй: ${error.message}`);
 
-  // Зураг: шинээр оруулсан бол өөрийн staff/<id>/ хавтсанд байршуулна, "хасах" гэвэл хоосолно
-  const photoFile = formData.get("photo_file");
-  const newPhoto = photoFile instanceof File && photoFile.size > 0 ? photoFile : null;
-  const removePhoto = formData.get("photo_remove") === "on";
-  if (newPhoto || removePhoto) {
-    let url: string | null = null;
-    try {
-      if (newPhoto) url = await uploadSiteImage(supabase, `staff/${me.user_id}`, newPhoto);
-    } catch (err) {
-      return fail(err instanceof Error ? err.message : "Зураг байршуулж чадсангүй.");
-    }
-    const { error: photoError } = await supabase.rpc("set_my_photo", { p_url: url });
-    if (photoError) {
-      if (url) await removeSiteImages(supabase, [url]);
-      return fail(`Зураг хадгалагдсангүй: ${photoError.message}`);
-    }
-    if (me.photo_url && me.photo_url !== url) await removeSiteImages(supabase, [me.photo_url]);
-  }
-
   revalidatePath("/portal", "layout");
   redirect(portal("/minii-medeelel?saved=1"));
+}
+
+/**
+ * Өөрийн зургийг солих, хасах (порталын толгой дахь нэрний өмнөх зураг дээр дарж).
+ * Шинэ зургийг өөрийн staff/<id>/ хавтсанд байршуулна; remove=1 бол хоосолно.
+ */
+export async function setMyPhoto(formData: FormData): Promise<StaffResult> {
+  const { supabase, me } = await requireStaff();
+  const file = formData.get("photo_file");
+  const newPhoto = file instanceof File && file.size > 0 ? file : null;
+  if (!newPhoto && formData.get("remove") !== "1") return fail("Зураг сонгоно уу.");
+  if (newPhoto && !newPhoto.type.startsWith("image/")) return fail("Зөвхөн зураг (JPG, PNG, WEBP) оруулна уу.");
+
+  let url: string | null = null;
+  try {
+    if (newPhoto) url = await uploadSiteImage(supabase, `staff/${me.user_id}`, newPhoto);
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : "Зураг байршуулж чадсангүй.");
+  }
+  const { error } = await supabase.rpc("set_my_photo", { p_url: url });
+  if (error) {
+    if (url) await removeSiteImages(supabase, [url]);
+    return fail(`Зураг хадгалагдсангүй: ${error.message}`);
+  }
+  if (me.photo_url && me.photo_url !== url) await removeSiteImages(supabase, [me.photo_url]);
+
+  revalidatePath("/portal", "layout");
 }
 
 // ---------- Худалдан авалт ----------

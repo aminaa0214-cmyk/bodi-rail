@@ -2,6 +2,7 @@ import { portal } from "@/lib/areas";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { staffDepartment } from "@/lib/org";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** Дотоод системийн үүргүүд (staff.roles). Хүсэлт гаргахад үүрэг шаардлагагүй. */
@@ -60,8 +61,10 @@ export const requireStaff = cache(async () => {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect(portal("/login"));
 
-  const { data: me } = await supabase.from("staff").select("*").eq("user_id", data.claims.sub).maybeSingle<Staff>();
-  if (!me || !me.is_active) redirect(portal("/login?error=forbidden"));
+  const { data: row } = await supabase.from("staff").select("*").eq("user_id", data.claims.sub).maybeSingle<Staff>();
+  if (!row || !row.is_active) redirect(portal("/login?error=forbidden"));
+  // Хэлтэс: албан тушаалаас автоматаар (lib/org.ts)
+  const me: Staff = { ...row, department: staffDepartment(row) };
 
   const has = (role: Role) => me.roles.includes(role);
   return { supabase, me, has };
