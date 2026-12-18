@@ -12,7 +12,7 @@ import { ROLES } from "@/lib/staff";
 export default async function StaffAppLayout({ children }: { children: React.ReactNode }) {
   const s = await portalSummary();
   const { me } = s;
-  const nav: StaffNavProps = { manage: s.manage, dashboard: s.dashboard, can: s.can, counts: s.counts, pendingTotal: s.pendingTotal, myReturned: s.myReturned.length };
+  const nav: StaffNavProps = { manage: s.manage, dashboard: s.dashboard, brigade: s.brigade, ceo: s.has("ceo"), can: s.can, counts: s.counts, pendingTotal: s.pendingTotal, myReturned: s.myReturned.length };
   // Баруун талын цэс (Удирдах, Хүний нөөц, Санхүү) байгаа эсэх
   const right = s.manage || s.can.hr || s.can.finance;
 

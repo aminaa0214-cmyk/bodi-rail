@@ -1,6 +1,7 @@
 import { portal } from "@/lib/areas";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { RouteList } from "@/components/staff/routes/RouteList";
 import { Notice, PageTitle, Tabs } from "@/components/staff/ui";
 import { cn } from "@/lib/cn";
 import { monthLabel } from "@/lib/payroll";
@@ -20,12 +21,14 @@ const n = (v: number | null | undefined) => (v == null ? "" : String(Number(v)))
 
 /**
  * Маршрутын бүртгэлийн хуудас (Marshrut_burtgel Excel шиг): зүтгүүр тус бүр, түлш хүлээлцсэн дарааллаар.
- * Бүртгэгдээгүй маршрут, түлшний зөрүүг тэмдэглэнэ. Хүний нөөц, нягтлан, захирал харна.
+ * Бүртгэгдээгүй маршрут, түлшний зөрүүг тэмдэглэнэ. Хүний нөөц харж, засна (доорх жагсаалт); нягтлан, захирал харна.
  */
 export default async function RouteSheetPage({ searchParams }: Props) {
   const sp = await searchParams;
   const { supabase, has } = await requireStaff();
   if (!(has("hr") || has("accountant") || has("ceo"))) redirect(portal("/marshrut"));
+  /** Хүний нөөц засна; нягтлан, захирал харна */
+  const hr = has("hr");
 
   const month = sp.m && /^\d{4}-\d{2}$/.test(sp.m) ? `${sp.m}-01` : `${todayUB().slice(0, 7)}-01`;
   const next = shift(month, 1);
@@ -51,6 +54,8 @@ export default async function RouteSheetPage({ searchParams }: Props) {
   const locos = [...sheets.keys()];
   const loco = sp.loco && sheets.has(sp.loco) ? sp.loco : locos[0];
   const lines = loco ? (sheets.get(loco) ?? []) : [];
+  /** Засах жагсаалт: сонгосон зүтгүүрийн маршрутууд, хуудастай ижил дарааллаар */
+  const editRoutes = lines.flatMap((l) => (l.type === "route" ? [l.route] : []));
   const issueCount = (k: string) => (sheets.get(k) ?? []).filter((l) => l.type === "gap" || l.issues.length > 0).length;
   const q = (m: string, l?: string) => `?m=${m.slice(0, 7)}${l ? `&loco=${encodeURIComponent(l)}` : ""}`;
 
@@ -84,7 +89,7 @@ export default async function RouteSheetPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle title="Маршрутын бүртгэл" back={portal(`/marshrut${q(month)}`)} />
+      <PageTitle title="Маршрутын бүртгэл" />
 
       {!ready && <Notice tone="error">Маршрутын бүртгэл хараахан идэвхжээгүй байна (routes.sql ажиллуулаагүй).</Notice>}
 
@@ -206,14 +211,26 @@ export default async function RouteSheetPage({ searchParams }: Props) {
             </table>
           </div>
           <p className="text-xs text-muted">
-            Засах бол{" "}
-            <Link href={portal(`/marshrut${q(month)}`)} className="font-semibold text-blue-dark">
-              Маршрут
-            </Link>{" "}
-            хэсгээс тухайн маршрутыг засна. Багийн ажилд ирэх цаг өмнөх багийн ажил дуусахаас өмнө байж болох тул дарааллыг цагаар биш, түлшний
-            холбоосоор тогтооно.
+            Багийн ажилд ирэх цаг өмнөх багийн ажил дуусахаас өмнө байж болох тул дарааллыг цагаар биш, түлшний холбоосоор тогтооно.
+            {hr && " Маршрутыг доорх жагсаалтаас засна, дутуу маршрутыг нэмнэ."}
           </p>
         </>
+      )}
+
+      {/* Хүний нөөц: сонгосон зүтгүүрийн маршрутыг засах, устгах, дутуу маршрут нэмэх (түлшний дарааллаар) */}
+      {hr && ready && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-extrabold text-navy">Маршрут засах, нэмэх{loco ? ` · ${loco}` : ""}</h2>
+          <RouteList
+            key={`${month}-${loco ?? ""}`}
+            routes={editRoutes}
+            workers={workers}
+            canCreate
+            editable={editRoutes.map((r) => r.id)}
+            hr
+            me={null}
+          />
+        </section>
       )}
     </div>
   );
