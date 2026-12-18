@@ -19,10 +19,11 @@ import {
   statusLabel,
   submitDeadline,
   todayUB,
+  usedTypes,
   type ChainRole,
   type Worker,
 } from "@/lib/timesheet";
-import { canEdit, canEnter, fundDays, loadPeriod, sheetDays, type PeriodData } from "@/lib/timesheet-server";
+import { allowedByDate, canEdit, canEnter, fundDays, loadPeriod, sheetDays, type PeriodData } from "@/lib/timesheet-server";
 
 type Props = { searchParams: Promise<{ p?: string; tab?: string }> };
 
@@ -35,12 +36,16 @@ export default async function TimesheetPage({ searchParams }: Props) {
   const holidays = [...data.holidays].filter((d) => d >= dates[0] && d <= dates.at(-1)!);
   const active = data.workers.filter((w) => w.is_active || data.sheets.has(w.id));
 
-  const row = (w: Worker): GridRow => {
+  /** review: батлах шатанд, тухайн хүснэгтэд тэмдэглэгдсэн төрлүүдийг л харуулна (хүний нөөц, цаг оруулагчаас бусдад) */
+  const row = (w: Worker, review = false): GridRow => {
     const sheet = data.sheets.get(w.id);
     const days = sheetDays(w, data, period);
     const enter = canEnter(w, me, has, data.workers);
     const role = sheet ? currentRole(sheet) : null;
+    const approverOnly = review && !enter && !has("hr");
     return {
+      allowed: allowedByDate(w, data, dates, has, approverOnly ? usedTypes([days]) : undefined),
+      night: data.night.get(w.id) ?? {},
       workerId: w.id,
       name: w.full_name,
       position: w.position,
@@ -152,9 +157,8 @@ export default async function TimesheetPage({ searchParams }: Props) {
               period={period}
               dates={dates}
               holidays={holidays}
-              rows={own.map(row)}
+              rows={own.map((w) => row(w))}
               mode={own.some((w) => canEnter(w, me, has, data.workers)) ? "enter" : "view"}
-              hr={has("hr")}
             />
           </section>
         ) : (
@@ -167,7 +171,7 @@ export default async function TimesheetPage({ searchParams }: Props) {
             <p className="text-sm text-muted">
               Таны цагийг нь оруулдаг ажилтнууд. Хүснэгт ажилтны загвараар урьдчилан бөглөгдсөн. Зөвхөн өөр байсан өдрүүдийг засаад, хугацааны сүүлийн өдөр илгээнэ үү.
             </p>
-            <TimesheetGrid key={key(others)} period={period} dates={dates} holidays={holidays} rows={others.map(row)} mode="enter" hr={has("hr")} />
+            <TimesheetGrid key={key(others)} period={period} dates={dates} holidays={holidays} rows={others.map((w) => row(w))} mode="enter" />
           </section>
         ) : (
           <Empty>Танд цагийг нь оруулах ажилтан алга.</Empty>
@@ -180,7 +184,7 @@ export default async function TimesheetPage({ searchParams }: Props) {
               <h2 className="text-xl font-extrabold text-navy">
                 {CHAIN_LABELS[g.role]}ын шат ({g.workers.length})
               </h2>
-              <TimesheetGrid key={key(g.workers) + g.role} period={period} dates={dates} holidays={holidays} rows={g.workers.map(row)} mode="review" hr={has("hr")} />
+              <TimesheetGrid key={key(g.workers) + g.role} period={period} dates={dates} holidays={holidays} rows={g.workers.map((w) => row(w, true))} mode="review" />
             </section>
           ))
         ) : (
@@ -205,7 +209,7 @@ function AllWorkers({
   data: PeriodData;
   period: string;
   active: Worker[];
-  row: (w: Worker) => GridRow;
+  row: (w: Worker, review?: boolean) => GridRow;
   me: Staff;
   has: (r: Role) => boolean;
   keyOf: (rows: Worker[]) => string;
@@ -229,7 +233,8 @@ function AllWorkers({
       </div>
       {has("hr") && (
         <p className="text-sm text-muted">
-          Хүний нөөц энд бүх ажилтны цагийг засаж, &quot;Шөнийн цаг оруулах&quot; товчоор шөнийн цагийг оруулна. Фонд хоног, ирсэн/явсан цагийг ажилтны нэр дээр дарж засна.
+          Хүний нөөц энд бүх ажилтны цагийг засна. Фонд хоног, ирсэн/явсан цагийг ажилтны нэр дээр дарж засна. Шөнийн цаг маршрутын бүртгэлээс
+          автоматаар бодогдоно (Маршрут хэсэгт маршрутыг оруулна).
         </p>
       )}
       {groups.map(({ g, workers }) => (
@@ -237,7 +242,7 @@ function AllWorkers({
           <h2 className="text-lg font-extrabold text-navy">
             {GROUPS[g]} ({workers.length})
           </h2>
-          <TimesheetGrid key={keyOf(workers) + g} period={period} dates={dates} holidays={holidays} rows={workers.map((w) => ({ ...row(w), canSubmit: false, canDecide: false }))} mode="view" hr={has("hr")} />
+          <TimesheetGrid key={keyOf(workers) + g} period={period} dates={dates} holidays={holidays} rows={workers.map((w) => ({ ...row(w), canSubmit: false, canDecide: false }))} mode="view" />
         </div>
       ))}
     </section>

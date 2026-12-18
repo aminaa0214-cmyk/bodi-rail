@@ -17,16 +17,21 @@ import {
   periodDates,
   periodLabel,
   periodOf,
+  rosterDay,
   statusLabel,
   todayUB,
+  usedTypes,
+  workerAnchor,
   type Day,
   type SheetEvent,
 } from "@/lib/timesheet";
-import { canEdit, canEnter, loadPeriod, sheetDays } from "@/lib/timesheet-server";
+import { allowedByDate, canEdit, canEnter, loadPeriod, sheetDays } from "@/lib/timesheet-server";
 
 type Props = { params: Promise<{ workerId: string }>; searchParams: Promise<{ p?: string }> };
 
-const dayText = (d?: Day | null) => (d ? `${DAY_TYPES[d.t]?.label ?? d.t} ${d.h}ц${d.n ? `, шөнө ${d.n}` : ""}${d.in || d.out ? `, ${d.in ?? "?"}–${d.out ?? "?"}` : ""}` : "хоосон");
+// Түүхэнд хуучин (гараар оруулдаг байсан) шөнийн цаг n байж болно
+const dayText = (d?: (Day & { n?: number }) | null) =>
+  d ? `${DAY_TYPES[d.t]?.label ?? d.t} ${d.h}ц${d.n ? `, шөнө ${d.n}` : ""}${d.in || d.out ? `, ${d.in ?? "?"}–${d.out ?? "?"}` : ""}` : "хоосон";
 
 export default async function SheetPage({ params, searchParams }: Props) {
   const [{ workerId }, sp] = await Promise.all([params, searchParams]);
@@ -41,11 +46,15 @@ export default async function SheetPage({ params, searchParams }: Props) {
   const role = sheet ? currentRole(sheet) : null;
   const hr = has("hr");
   const enter = canEnter(w, me, has, data.workers);
+  const days = sheetDays(w, data, period);
+  // Батлах шатанд (хүний нөөц, цаг оруулагчаас бусад): зөвхөн хүснэгтэд тэмдэглэгдсэн төрлүүд
+  const approverOnly = !hr && !enter && !!role && has(role);
   const [{ data: events }, names] = await Promise.all([
     sheet ? supabase.from("ts_events").select("*").eq("sheet_id", sheet.id).order("at") : Promise.resolve({ data: [] }),
     staffNames(supabase),
   ]);
   const instructor = data.workers.find((x) => x.id === w.instructor_id);
+  const anchor = w.schedule === "roster" ? workerAnchor(w, data.crews) : null;
   const chain = sheet?.status === "review" || sheet?.status === "approved" ? sheet.chain : w.chain;
   const steps = ["Оруулах", ...chain.map((r) => CHAIN_LABELS[r]), "Батлагдсан"];
   const current = !sheet || sheet.status === "draft" || sheet.status === "returned" ? 0 : sheet.status === "review" ? sheet.step : steps.length;
@@ -77,12 +86,19 @@ export default async function SheetPage({ params, searchParams }: Props) {
         workerId={w.id}
         dates={dates}
         holidays={[...data.holidays].filter((d) => d >= dates[0] && d <= dates.at(-1)!)}
-        initialDays={sheetDays(w, data, period)}
+        initialDays={days}
+        allowed={allowedByDate(w, data, dates, has, approverOnly ? usedTypes([days]) : undefined)}
+        night={data.night.get(w.id) ?? {}}
+        routesHref={portal(`/marshrut?m=${period.slice(0, 7)}&w=${w.id}`)}
         editable={canEdit(w, sheet, me, has, data.workers)}
         hr={hr}
         trackTimes={w.track_times}
         fundOverride={sheet?.fund_days ?? null}
         fundDefault={defaultFundDays(w, period, { holidays: data.holidays, crews: data.crews })}
+        schedReason={sheet?.sched_reason ?? null}
+        schedNote={sheet?.sched_note ?? null}
+        roster={anchor ? Object.fromEntries(dates.map((d) => [d, rosterDay(anchor, d).t])) : null}
+        today={todayUB()}
         sheetId={sheet?.id ?? null}
         canSubmit={w.is_active && (enter || hr) && (!sheet || sheet.status === "draft" || sheet.status === "returned")}
         canDecide={!!role && has(role)}

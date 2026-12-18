@@ -4,7 +4,21 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { actTimesheets, saveTimesheets } from "@/app/portal/timesheet-actions";
 import { cn } from "@/lib/cn";
-import { DAY_TYPES, DAY_TYPE_KEYS, WEEKDAYS, fmtHours, summarize, weekday, type DayType, type Days } from "@/lib/timesheet";
+import {
+  DAY_TYPES,
+  DAY_TYPE_KEYS,
+  SCHED_REASONS,
+  WEEKDAYS,
+  fmtHours,
+  sheetFund,
+  summarize,
+  usedTypes,
+  weekday,
+  type DayType,
+  type Days,
+  type SchedReason,
+} from "@/lib/timesheet";
+import { DayLegend } from "./TimesheetGrid";
 
 const input = "h-9 rounded-lg border border-line bg-white px-2 text-sm text-navy disabled:bg-soft disabled:text-muted";
 
@@ -14,18 +28,25 @@ function minutes(t?: string) {
   return h * 60 + m;
 }
 
-/** Нэг ажилтны хагас сарын хүснэгт: өдөр бүрийн төрөл, цаг, шөнийн цаг, ирсэн/явсан цаг */
+/** Нэг ажилтны хагас сарын хүснэгт: өдөр бүрийн төрөл, цаг, шөнийн цаг (маршрутаас), ирсэн/явсан цаг */
 export function SheetDetail({
   period,
   workerId,
   dates,
   holidays,
   initialDays,
+  allowed,
+  night,
+  routesHref,
   editable,
   hr,
   trackTimes,
   fundOverride,
   fundDefault,
+  schedReason,
+  schedNote,
+  roster,
+  today,
   sheetId,
   canSubmit,
   canDecide,
@@ -36,11 +57,23 @@ export function SheetDetail({
   dates: string[];
   holidays: string[];
   initialDays: Days;
+  /** Огноо бүрт сонгож болох төрөл (allowedTypes) */
+  allowed: Record<string, DayType[]>;
+  /** Маршрутаас бодсон өдрийн шөнийн цаг (засахгүй) */
+  night: Record<string, number>;
+  /** Тухайн ажилтны маршрутуудын холбоос */
+  routesHref: string;
   editable: boolean;
   hr: boolean;
   trackTimes: boolean;
   fundOverride: number | null;
   fundDefault: number;
+  schedReason: SchedReason | null;
+  schedNote: string | null;
+  /** Ростерын санал болгох өдрийн төрөл (ростерын ажилтанд), бусдад null */
+  roster: Record<string, DayType> | null;
+  /** Өнөөдөр (Улаанбаатар): ирээдүйн хоосон өдрийг ростерын зөрүүд тооцохгүй */
+  today: string;
   sheetId: string | null;
   canSubmit: boolean;
   canDecide: boolean;
@@ -50,13 +83,18 @@ export function SheetDetail({
   const holidaySet = useMemo(() => new Set(holidays), [holidays]);
   const [days, setDays] = useState<Days>(initialDays);
   const [fund, setFund] = useState(fundOverride == null ? "" : String(fundOverride));
+  const [reason, setReason] = useState<SchedReason | "">(schedReason ?? "");
+  const [reasonNote, setReasonNote] = useState(schedNote ?? "");
   const [dirty, setDirty] = useState(false);
   const [note, setNote] = useState("");
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
-  const s = summarize(days, holidaySet);
+  const s = summarize(days, holidaySet, night);
+  const effectiveFund = sheetFund({ fund_days: fund.trim() === "" ? null : Number(fund), sched_reason: reason || null }, s.counted, fundDefault);
+  // Ростерын хуваарьаас өөр өдрүүд (ирээдүйн хоосон өдрөөс бусад)
+  const rosterDiffCount = roster ? dates.filter((d) => (d <= today || days[d]) && (days[d]?.t ?? null) !== (roster[d] ?? null)).length : 0;
 
-  function setDay(date: string, patch: Partial<{ t: DayType | ""; h: string; n: string; in: string; out: string }>) {
+  function setDay(date: string, patch: Partial<{ t: DayType | ""; h: string; in: string; out: string }>) {
     setDays((prev) => {
       const next = { ...prev };
       const old = prev[date];
@@ -67,7 +105,6 @@ export function SheetDetail({
       } else if (old) {
         const d = { ...old };
         if (patch.h !== undefined) d.h = Number(patch.h) || 0;
-        if (patch.n !== undefined) d.n = Number(patch.n) > 0 ? Number(patch.n) : undefined;
         if (patch.in !== undefined) d.in = patch.in || undefined;
         if (patch.out !== undefined) d.out = patch.out || undefined;
         next[date] = d;
@@ -91,8 +128,19 @@ export function SheetDetail({
   }
 
   async function persist(): Promise<{ error: string } | { id: string }> {
-    const fundValue = fund.trim() === "" ? null : Number(fund);
-    const res = await saveTimesheets(period, [{ workerId, days, fund: fundValue, setFund: hr }]);
+    // Компанийн шийдвэр үед фонд хоногийг тооцох хоногоор бодох тул гараар оруулсан утгыг хадгалахгүй
+    const fundValue = reason === "company" || fund.trim() === "" ? null : Number(fund);
+    const res = await saveTimesheets(period, [
+      {
+        workerId,
+        days,
+        fund: fundValue,
+        setFund: hr,
+        schedReason: reason || null,
+        schedNote: reasonNote,
+        setSched: hr && (reason !== (schedReason ?? "") || reasonNote.trim() !== (schedNote ?? "")),
+      },
+    ]);
     if ("error" in res) return { error: res.error };
     setDirty(false);
     return { id: res.ids[0] };
@@ -126,8 +174,11 @@ export function SheetDetail({
       return null;
     });
 
+  const legend = usedTypes([days]);
+
   return (
     <div className="flex flex-col gap-4">
+      {legend.length > 0 && <DayLegend types={legend} />}
       <div className="overflow-x-auto rounded-card border border-ph bg-white">
         <table className="w-full min-w-[640px] border-collapse text-sm tabular-nums">
           <thead className="bg-soft text-left text-navy">
@@ -135,7 +186,9 @@ export function SheetDetail({
               <th className="px-3 py-2">Огноо</th>
               <th className="px-3 py-2">Төрөл</th>
               <th className="px-3 py-2">Цаг</th>
-              <th className="px-3 py-2">Шөнө</th>
+              <th className="px-3 py-2" title="Маршрутын бүртгэлээс автоматаар (22:00–06:00)">
+                Шөнө
+              </th>
               {trackTimes && (
                 <>
                   <th className="px-3 py-2">Ирсэн</th>
@@ -162,7 +215,7 @@ export function SheetDetail({
                       <span className="size-5 shrink-0 rounded border border-black/15" style={{ background: t?.bg ?? "transparent" }} />
                       <select value={d?.t ?? ""} disabled={!editable} onChange={(e) => setDay(date, { t: e.target.value as DayType | "" })} className={cn(input, "w-full min-w-[200px]")}>
                         <option value="">—</option>
-                        {DAY_TYPE_KEYS.map((k) => (
+                        {DAY_TYPE_KEYS.filter((k) => k === d?.t || allowed[date]?.includes(k)).map((k) => (
                           <option key={k} value={k}>
                             {DAY_TYPES[k].label}
                           </option>
@@ -173,18 +226,8 @@ export function SheetDetail({
                   <td className="px-3 py-1.5">
                     <input type="number" step="0.1" min="0" max="24" disabled={!editable || !d} value={d ? d.h : ""} onChange={(e) => setDay(date, { h: e.target.value })} className={cn(input, "w-20")} />
                   </td>
-                  <td className="px-3 py-1.5">
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max="24"
-                      disabled={!hr || !d}
-                      value={d?.n ?? ""}
-                      onChange={(e) => setDay(date, { n: e.target.value })}
-                      className={cn(input, "w-20")}
-                      title={hr ? "" : "Шөнийн цагийг хүний нөөц оруулна"}
-                    />
+                  <td className="px-3 py-1.5 text-navy" title={night[date] ? "Маршрутаас" : undefined}>
+                    {night[date] ? `☾ ${fmtHours(night[date])}` : ""}
                   </td>
                   {trackTimes && (
                     <>
@@ -223,11 +266,16 @@ export function SheetDetail({
           <div key={label as string} className="flex flex-col">
             <span className="text-xs text-muted">{label}</span>
             <b className="text-navy tabular-nums">{fmtHours(v as number)}</b>
+            {label === "Шөнийн цаг" && (
+              <a href={routesHref} className="text-[11px] text-blue-dark underline">
+                Маршрутаас
+              </a>
+            )}
           </div>
         ))}
         <label className="flex flex-col">
           <span className="text-xs text-muted">Фонд хоног</span>
-          {hr ? (
+          {hr && reason !== "company" ? (
             <input
               type="number"
               step="0.5"
@@ -242,10 +290,69 @@ export function SheetDetail({
               className={cn(input, "w-28")}
             />
           ) : (
-            <b className="text-navy tabular-nums">{fmtHours(fundOverride ?? fundDefault)}</b>
+            <b className="text-navy tabular-nums" title={reason === "company" ? "Компанийн шийдвэрээр хуваарь өөрчлөгдсөн: тооцох хоногоор" : undefined}>
+              {fmtHours(effectiveFund)}
+              {reason === "company" && <span className="ml-1 text-xs font-normal text-muted">= тооцох хоног</span>}
+            </b>
           )}
         </label>
       </div>
+
+      {(hr || schedReason) && (
+        <div className="flex flex-col gap-3 rounded-card bg-white p-4 text-sm">
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold text-navy">Хуваарийн өөрчлөлт</span>
+            <span className="text-xs text-muted">
+              Батлагдсан хуваарийг (ростер) бүрэн ажиллаагүй эсвэл сунгаж ажилласан бол шалтгааныг тэмдэглэнэ. Цалингийн нэмэгдэл, аванс үүнээс хамаарна.
+            </span>
+          </div>
+          {hr && rosterDiffCount > 0 && !reason && (
+            <p className="rounded-[10px] bg-[#fff4e0] px-3 py-2 font-semibold text-[#9a5b00]">
+              Ростерын хуваарьаас {rosterDiffCount} өдөр өөр байна. Компанийн шийдвэр үү, ажилтны шалтгаан уу гэдгийг сонгоно уу.
+            </p>
+          )}
+          {hr ? (
+            <div className="flex flex-wrap items-start gap-3">
+              <select
+                value={reason}
+                onChange={(e) => {
+                  setReason(e.target.value as SchedReason | "");
+                  setDirty(true);
+                  setMessage(null);
+                }}
+                className={cn(input, "min-w-[240px]")}
+                aria-label="Хуваарийн өөрчлөлтийн шалтгаан"
+              >
+                <option value="">Өөрчлөгдөөгүй</option>
+                {(Object.keys(SCHED_REASONS) as SchedReason[]).map((k) => (
+                  <option key={k} value={k}>
+                    {SCHED_REASONS[k].label}
+                  </option>
+                ))}
+              </select>
+              {reason && (
+                <input
+                  value={reasonNote}
+                  maxLength={500}
+                  onChange={(e) => {
+                    setReasonNote(e.target.value);
+                    setDirty(true);
+                    setMessage(null);
+                  }}
+                  placeholder="Тайлбар: шийдвэр, тушаалын дугаар, шалтгаан"
+                  className={cn(input, "min-w-[240px] flex-1")}
+                />
+              )}
+            </div>
+          ) : (
+            <p className="text-navy">
+              <b>{SCHED_REASONS[schedReason!].label}</b>
+              {schedNote ? `: ${schedNote}` : ""}
+            </p>
+          )}
+          {reason && <p className="text-xs text-muted">{SCHED_REASONS[reason].hint}</p>}
+        </div>
+      )}
 
       {message && (
         <p role={message.tone === "error" ? "alert" : "status"} className={cn("rounded-[10px] px-4 py-3 text-sm font-semibold", message.tone === "error" ? "bg-[#fdecea] text-[#c62828]" : "bg-[#e5f6ea] text-[#1b7a3a]")}>

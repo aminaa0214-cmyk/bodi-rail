@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import type { NextRequest } from "next/server";
+import { mergeNight } from "@/lib/routes";
 import { requireStaff } from "@/lib/staff";
 import {
   DAY_TYPES,
@@ -101,7 +102,9 @@ export async function GET(request: NextRequest) {
   workers.forEach((w, idx) => {
     const r = ws.getRow(9 + idx);
     const days: Days = Object.assign({}, ...halves.map((h, i) => sheetDays(w, datas[i], h)));
-    const s = summarize(days, holidays);
+    // Шөнийн цаг: маршрутаас
+    const night = mergeNight(...datas.map((x) => x.night.get(w.id)));
+    const s = summarize(days, holidays, night);
     const fund = halves.reduce((n, h, i) => n + Number(fundDays(w, datas[i], h) || 0), 0);
     const statuses = halves.map((_, i) => statusLabel(datas[i].sheets.get(w.id))).join(" / ");
     r.getCell(1).value = idx + 1;
@@ -119,7 +122,7 @@ export async function GET(request: NextRequest) {
       c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: `FF${t.bg.slice(1)}` } };
       c.font = { color: { argb: `FF${t.fg.slice(1)}` } };
       c.alignment = { horizontal: "center" };
-      if (day.n) c.note = `Шөнө: ${day.n} цаг`;
+      if (night[d]) c.note = `Шөнө: ${night[d]} цаг (маршрут)`;
     });
     [fund, fund * 8, s.total, s.ot, s.night, s.holiday, s.normal, s.site, s.travel, s.office, s.remote, s.repair, s.escort + s.heat, s.counted, statuses].forEach(
       (v, i) => (r.getCell(after + i).value = v),

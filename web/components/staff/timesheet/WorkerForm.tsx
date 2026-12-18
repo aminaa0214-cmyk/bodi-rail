@@ -24,6 +24,7 @@ export function WorkerForm({
           <Input label="Овог, нэр" name="full_name" required defaultValue={worker?.full_name} />
           <Input label="Албан тушаал" name="position" defaultValue={worker?.position} />
           <Input label="Регистрийн дугаар" name="register_no" defaultValue={registerNo} hint="Зөвхөн хүний нөөц харна. Excel экспортод ордог." />
+          <Input label="Табелийн дугаар" name="tabel_no" defaultValue={worker?.tabel_no} hint="E000427. Машинч маршрут дээр 427 гэж бичихэд энэ ажилтан гарна." />
           <Input label="Эрэмбэ" name="sort_order" type="number" defaultValue={worker?.sort_order ?? 0} hint="Хүснэгтэд энэ дарааллаар харагдана" />
         </Grid>
       </Panel>

@@ -5,8 +5,9 @@ import { Panel } from "@/components/admin/fields";
 import { control } from "@/components/forms/Field";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { Notice, PageTitle, StatusPill } from "@/components/staff/ui";
+import { CONDITIONS, extraDays, loadLeaveHistory, loadServiceFor } from "@/lib/annual-leave";
 import { cn } from "@/lib/cn";
-import { LEAVE_MODES, LEAVE_PAY, LEAVE_STATUSES, type LeaveRow } from "@/lib/leave";
+import { LEAVE_MODES, LEAVE_PAY, LEAVE_STATUSES, leaveEligibility, payAfterLeaveStart, payMonthLabel, type LeaveRow } from "@/lib/leave";
 import { fmtDate, fmtDateTime, requireStaff, staffNames } from "@/lib/staff";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> };
@@ -22,6 +23,21 @@ export default async function LeaveDetailPage({ params, searchParams }: Props) {
   ]);
   if (!row) notFound();
 
+  // Хүний нөөцийн шийдвэрт: нэмэгдэл амралтын өдрийг өргөдлийн ажилласан хугацаа, хөдөлмөрийн нөхцөлөөр санал болгоно (журмын 2.13)
+  const deciding = row.status === "pending" && has("hr");
+  const serviceTotal = row.service_years != null || row.service_months != null ? (row.service_years ?? 0) * 12 + (row.service_months ?? 0) : null;
+  const condition = deciding ? ((await loadServiceFor(supabase, row.user_id)).service?.condition ?? "normal") : "normal";
+  const suggestedExtra = serviceTotal != null ? extraDays(serviceTotal, condition) : null;
+  // Эрх үүссэн эсэх (6 сар), ажлын жилд 1 удаа: анхааруулга
+  const elig = deciding
+    ? leaveEligibility(
+        row.hired_on,
+        await loadLeaveHistory(supabase, { userId: row.user_id }, { requestId: row.id }),
+        row.segments.map((s) => s.from).filter(Boolean).sort()[0] ?? row.created_at.slice(0, 10),
+        row.year_from ? { from: row.year_from, to: row.year_to ?? "" } : undefined,
+      )
+    : null;
+
   const segments =
     row.mode === "none" ? "" : row.segments.map((s, i) => `${i + 1}. ${fmtDate(s.from)} – ${fmtDate(s.to)} (${s.days} өдөр)`).join("\n");
 
@@ -32,7 +48,12 @@ export default async function LeaveDetailPage({ params, searchParams }: Props) {
     ["3. Ажилтны овог, нэр", row.full_name],
     ["4. Ажилд орсон огноо", fmtDate(row.hired_on)],
     ["5. Ээлжийн амралт олгох ажлын жил", row.year_from || row.year_to ? `${fmtDate(row.year_from)} – ${fmtDate(row.year_to)}` : null],
-    ["6. Улсад ажилласан жил", row.service_years != null || row.service_months != null ? `${row.service_years ?? 0} жил ${row.service_months ?? 0} сар` : null],
+    [
+      "6. Улсад ажилласан жил",
+      row.service_years != null || row.service_months != null
+        ? `${row.service_years ?? 0} жил ${row.service_months ?? 0} сар${row.service_auto ? "\nБүртгэлээс автоматаар (НДШ лавлагаа, 1990 оноос өмнөх хугацаа)" : row.service_auto === false ? "\nАжилтан өөрөө бичсэн" : ""}`
+        : null,
+    ],
     ["7. Нэмэгдэл амралтын өдөр", row.extra_days != null ? `${row.extra_days} ажлын өдөр` : null],
     ["8. Нийт амрах ажлын өдөр", row.mode === "none" ? null : `${row.total_days} ажлын өдөр`],
     ["9. Амрах хэлбэр", `${LEAVE_MODES[row.mode].label}${segments ? `\n${segments}` : ""}`],
@@ -41,7 +62,19 @@ export default async function LeaveDetailPage({ params, searchParams }: Props) {
       "11. Зөвшөөрсөн",
       row.decided_by && row.status !== "cancelled" ? `${names[row.decided_by] ?? "—"} · ${fmtDateTime(row.decided_at)}` : null,
     ],
-    ["12. Тусгай тэмдэглэл", [row.note, row.pay !== "regular" ? `Амралтын мөнгө: ${LEAVE_PAY[row.pay]}${row.pay_date ? ` (${fmtDate(row.pay_date)})` : ""}` : null].filter(Boolean).join("\n")],
+    [
+      "12. Тусгай тэмдэглэл",
+      [
+        row.note,
+        row.pay_month
+          ? `Амралтын мөнгө: ${payMonthLabel(row.pay_month)}тай бодуулах (ажлын жилд 1 удаа, бүтнээр)`
+          : row.pay && row.pay !== "regular"
+            ? `Амралтын мөнгө: ${LEAVE_PAY[row.pay]}${row.pay_date ? ` (${fmtDate(row.pay_date)})` : ""}`
+            : null,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    ],
     ["Шийдвэрийн тайлбар", row.decision_note],
   ];
 
@@ -68,14 +101,30 @@ export default async function LeaveDetailPage({ params, searchParams }: Props) {
         </div>
       </Panel>
 
-      {row.status === "pending" && has("hr") && (
+      {deciding && (
         <ActionForm action={decideLeave} className="rounded-card border-2 border-blue bg-white p-5 md:p-7">
           <input type="hidden" name="id" value={row.id} />
           <h2 className="text-lg font-extrabold text-navy">Шийдвэр</h2>
+          {elig?.warnings.map((w) => (
+            <Notice key={w} tone="error">
+              {w}
+            </Notice>
+          ))}
+          {payAfterLeaveStart(row.pay_month, row.segments) && (
+            <Notice tone="info">
+              Амралт {fmtDate(row.segments.map((s) => s.from).sort()[0])}-нд эхэлж байхад мөнгө нь {payMonthLabel(row.pay_month!)}тай олгогдохоор байна.
+              А/191 журмын 3.1-д амралтын цалинг амралт эдлэхээс өмнө олгоно гэсэн тул ажилтантай тохирно уу.
+            </Notice>
+          )}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
             <label className="flex flex-col gap-2 text-sm font-semibold">
               Нэмэгдэл амралтын өдөр
-              <input name="extra_days" type="number" min="0" inputMode="numeric" className={control} />
+              <input name="extra_days" type="number" min="0" inputMode="numeric" defaultValue={suggestedExtra ?? ""} className={control} />
+              {suggestedExtra != null && (
+                <span className="text-xs font-normal text-muted">
+                  {serviceTotal} сар, {CONDITIONS[condition].toLowerCase()}: журмын 2.13-аар {suggestedExtra} өдөр. Шаардлагатай бол засна.
+                </span>
+              )}
             </label>
           </div>
           <label className="flex flex-col gap-2 text-sm font-semibold">

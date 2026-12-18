@@ -3,8 +3,21 @@
 import { portal } from "@/lib/areas";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireStaff } from "@/lib/staff";
-import { DAY_TYPE_KEYS, isPeriodStart, type Day, type Days } from "@/lib/timesheet";
+import { tabelNorm } from "@/lib/routes";
+import { requireStaff, type Role } from "@/lib/staff";
+import {
+  DAY_TYPES,
+  DAY_TYPE_KEYS,
+  REQUEST_TYPES,
+  isPeriodStart,
+  isSchedReason,
+  typeAllowedToSave,
+  type Day,
+  type Days,
+  type SchedReason,
+  type Worker,
+} from "@/lib/timesheet";
+import { loadPeriod, sheetDays, type PeriodData } from "@/lib/timesheet-server";
 
 export type TsResult = { error: string } | { ok: true; ids: string[] };
 
@@ -14,18 +27,20 @@ export type SaveItem = {
   /** Зөвхөн хүний нөөц: фонд хоног. null = автомат */
   fund?: number | null;
   setFund?: boolean;
+  /** Зөвхөн хүний нөөц: хуваарь өөрчлөгдсөн шалтгаан. setSched = false бол өөрчлөхгүй. */
+  schedReason?: SchedReason | null;
+  schedNote?: string | null;
+  setSched?: boolean;
 };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** Клиентээс ирсэн өдрүүдийг цэвэрлэнэ. Эцсийн шалгалтыг ts_save функц хийнэ. */
+/** Клиентээс ирсэн өдрүүдийг цэвэрлэнэ. Шөнийн цагийг хадгалахгүй (маршрутаас бодно). Эцсийн шалгалтыг ts_save функц хийнэ. */
 function cleanDays(days: Days): Days {
   const out: Days = {};
   for (const [date, d] of Object.entries(days ?? {})) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !d || !DAY_TYPE_KEYS.includes(d.t)) continue;
     const day: Day = { t: d.t, h: Math.max(0, Math.min(24, Math.round((Number(d.h) || 0) * 100) / 100)) };
-    const n = Math.round((Number(d.n) || 0) * 100) / 100;
-    if (n > 0) day.n = Math.min(24, n);
     if (d.in && TIME.test(d.in)) day.in = d.in;
     if (d.out && TIME.test(d.out)) day.out = d.out;
     out[date] = day;
@@ -33,21 +48,56 @@ function cleanDays(days: Days): Days {
   return out;
 }
 
+/**
+ * Өөрчилсөн өдрийн төрөл тухайн ажилтанд зөвшөөрөгдөх эсэх (allowedTypes): ростер/оффисын төрөл, засварыг зөвхөн засварын инженер,
+ * AL/SL/UL-ийг зөвхөн батлагдсан хүсэлтийн өдөр. Өөрчлөөгүй (хуучин) өдрийг шалгахгүй.
+ */
+function checkTypes(w: Worker, data: PeriodData, period: string, days: Days, has: (r: Role) => boolean) {
+  const old = sheetDays(w, data, period);
+  const ctx = { repairer: has("repair_engineer"), absences: data.absences.get(w.id) ?? [] };
+  for (const [date, d] of Object.entries(days)) {
+    if (old[date]?.t === d.t) continue;
+    // absence_requests.sql ажиллаагүй үед бусдын батлагдсан хүсэлт харагдахгүй тул AL/SL/UL-ийг шалгахгүй
+    if (!data.absencesFull && (REQUEST_TYPES as readonly string[]).includes(d.t)) continue;
+    if (!typeAllowedToSave(w, date, d.t, ctx)) {
+      const why = (REQUEST_TYPES as readonly string[]).includes(d.t)
+        ? "батлагдсан хүсэлтгүй өдөр"
+        : d.t === "repair"
+          ? "засварын цагийг зөвхөн Зүтгүүрийн засварын инженер оруулна"
+          : "энэ ажилтанд хамааралгүй төрөл";
+      return `${w.full_name}, ${date.slice(5).replace("-", ".")}: «${DAY_TYPES[d.t].label}» сонгох боломжгүй (${why}).`;
+    }
+  }
+  return null;
+}
+
 export async function saveTimesheets(period: string, items: SaveItem[]): Promise<TsResult> {
-  const { supabase } = await requireStaff();
+  const { supabase, has } = await requireStaff();
   if (!isPeriodStart(period)) return { error: "Хугацаа буруу байна." };
+  const data = await loadPeriod(supabase, period);
   const ids: string[] = [];
   for (const item of items) {
     const fund = item.fund == null || Number.isNaN(Number(item.fund)) ? null : Number(item.fund);
-    const { data, error } = await supabase.rpc("ts_save", {
+    const reason = isSchedReason(item.schedReason) ? item.schedReason : null;
+    const days = cleanDays(item.days);
+    const w = data.workers.find((x) => x.id === item.workerId);
+    if (w) {
+      const bad = checkTypes(w, data, period, days, has);
+      if (bad) return { error: bad };
+    }
+    const { data: saved, error } = await supabase.rpc("ts_save", {
       p_worker: item.workerId,
       p_period: period,
-      p_days: cleanDays(item.days),
+      p_days: days,
       p_fund: fund,
       p_set_fund: !!item.setFund,
+      // Шалтгааныг өөрчлөх үед л дамжуулна (schedule_change.sql ажиллаагүй үед ч жагсаалтаас хадгалах боломжтой)
+      ...(item.setSched
+        ? { p_sched_reason: reason, p_sched_note: reason ? String(item.schedNote ?? "").trim().slice(0, 500) || null : null, p_set_sched: true }
+        : {}),
     });
     if (error) return { error: error.message };
-    ids.push(String(data));
+    ids.push(String(saved));
   }
   revalidatePath("/portal", "layout");
   return { ok: true, ids };
@@ -107,13 +157,29 @@ export async function saveWorker(formData: FormData): Promise<FormResult> {
   if (row.entry_by === "instructor" && !row.instructor_id) return { error: "Хариуцсан зааварлагчийг сонгоно уу." };
   if (row.instructor_id && row.instructor_id === id) return { error: "Ажилтан өөрөө өөрийнхөө зааварлагч байж болохгүй." };
 
+  // Табелийн дугаар (routes.sql): "427" → E000427
+  const tabelRaw = str(formData, "tabel_no");
+  const tabel = tabelNorm(tabelRaw);
+  if (tabelRaw && !tabel) return { error: "Табелийн дугаарыг E000427 эсвэл 427 хэлбэрээр бичнэ үү." };
+  const full = { ...row, tabel_no: tabel };
+  const dupError = (e: { code?: string; message: string }) =>
+    e.code === "23505"
+      ? /tabel/.test(e.message)
+        ? `Табель № ${tabel} өөр ажилтанд бүртгэгдсэн байна.`
+        : "Энэ нэвтрэх бүртгэл өөр ажилтантай холбогдсон байна."
+      : `Хадгалж чадсангүй: ${e.message}`;
+  // tabel_no багана байхгүй (routes.sql ажиллаагүй) бол түүнгүйгээр хадгална
+  const noColumn = (e: { code?: string; message: string } | null) => !!e && (e.code === "PGRST204" || e.code === "42703") && /tabel_no/.test(e.message);
+
   let target = id;
   if (id) {
-    const { error } = await supabase.from("ts_workers").update(row).eq("id", id);
-    if (error) return { error: error.code === "23505" ? "Энэ нэвтрэх бүртгэл өөр ажилтантай холбогдсон байна." : `Хадгалж чадсангүй: ${error.message}` };
+    let { error } = await supabase.from("ts_workers").update(full).eq("id", id);
+    if (noColumn(error) && !tabel) ({ error } = await supabase.from("ts_workers").update(row).eq("id", id));
+    if (error) return { error: noColumn(error) ? "Табелийн дугаар хадгалахын тулд routes.sql-ийг ажиллуулна уу." : dupError(error) };
   } else {
-    const { data, error } = await supabase.from("ts_workers").insert(row).select("id").single();
-    if (error) return { error: error.code === "23505" ? "Энэ нэвтрэх бүртгэл өөр ажилтантай холбогдсон байна." : `Хадгалж чадсангүй: ${error.message}` };
+    let { data, error } = await supabase.from("ts_workers").insert(full).select("id").single();
+    if (noColumn(error) && !tabel) ({ data, error } = await supabase.from("ts_workers").insert(row).select("id").single());
+    if (error || !data) return { error: error && noColumn(error) ? "Табелийн дугаар хадгалахын тулд routes.sql-ийг ажиллуулна уу." : dupError(error ?? { message: "" }) };
     target = data.id;
   }
 

@@ -9,11 +9,13 @@ import { cn } from "@/lib/cn";
 import {
   DAY_TYPES,
   DAY_TYPE_KEYS,
+  REQUEST_TYPES,
   SHEET_STATUSES,
   cellText,
   fillStay,
   fmtHours,
   summarize,
+  usedTypes,
   weekday,
   type DayType,
   type Days,
@@ -32,6 +34,10 @@ export type GridRow = {
   editable: boolean;
   /** Ростерын саналаас өөр өдрүүд */
   diff: string[];
+  /** Огноо бүрт сонгож болох өдрийн төрөл (allowedTypes) */
+  allowed: Record<string, DayType[]>;
+  /** Маршрутаас бодсон өдрийн шөнийн цаг (засахгүй) */
+  night: Record<string, number>;
   fund: number;
   isRoster: boolean;
   /** enter горимд: илгээж болох эсэх (ноорог, буцаасан, эхлээгүй) */
@@ -50,7 +56,6 @@ export function TimesheetGrid({
   holidays,
   rows,
   mode,
-  hr,
   emptyText,
 }: {
   period: string;
@@ -58,8 +63,6 @@ export function TimesheetGrid({
   holidays: string[];
   rows: GridRow[];
   mode: "enter" | "review" | "view";
-  /** Хүний нөөц: шөнийн цаг засна */
-  hr: boolean;
   emptyText?: string;
 }) {
   const router = useRouter();
@@ -69,9 +72,15 @@ export function TimesheetGrid({
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(rows.filter((r) => (mode === "enter" ? r.canSubmit : mode === "review" ? r.canDecide : false)).map((r) => r.workerId)),
   );
-  const [brush, setBrush] = useState<Brush>("site");
-  const [brushHours, setBrushHours] = useState<string>(String(DAY_TYPES.site.hours));
-  const [night, setNight] = useState(false);
+  // Палитр: засах боломжтой мөрүүдэд хамаарах төрлүүд. Засах мөргүй бол зөвхөн хүснэгтэд тэмдэглэгдсэн төрлийн тайлбар.
+  const palette = useMemo(() => {
+    const set = new Set<DayType>();
+    for (const r of rows) if (r.editable) for (const list of Object.values(r.allowed)) for (const t of list) set.add(t);
+    return DAY_TYPE_KEYS.filter((k) => set.has(k));
+  }, [rows]);
+  const legend = useMemo(() => usedTypes(rows.map((r) => r.days)), [rows]);
+  const [brush, setBrush] = useState<Brush>(() => palette[0] ?? "clear");
+  const [brushHours, setBrushHours] = useState<string>(() => String(palette[0] ? DAY_TYPES[palette[0]].hours : 0));
   const [stayFor, setStayFor] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -92,7 +101,7 @@ export function TimesheetGrid({
 
   function paint(workerId: string, date: string) {
     const row = rowByWorker.get(workerId);
-    if (!row?.editable || night) return;
+    if (!row?.editable) return;
     const current = days[workerId] ?? {};
     const old = current[date];
     const next = { ...current };
@@ -100,25 +109,24 @@ export function TimesheetGrid({
       if (!old) return;
       delete next[date];
     } else {
+      if (!row.allowed[date]?.includes(brush)) {
+        if (old?.t === brush) return;
+        setMessage({
+          tone: "error",
+          text: `${row.name}, ${date.slice(5).replace("-", ".")}: «${DAY_TYPES[brush].label}» сонгох боломжгүй${(REQUEST_TYPES as readonly string[]).includes(brush) ? " (батлагдсан хүсэлтгүй өдөр)" : ""}.`,
+        });
+        return;
+      }
       const h = Number(brushHours);
       const hours = Number.isFinite(h) && brushHours !== "" ? h : DAY_TYPES[brush].hours;
       if (old?.t === brush && old.h === hours) return;
-      next[date] = { ...(old ? { n: old.n, in: old.in, out: old.out } : {}), t: brush, h: hours };
+      next[date] = { ...(old ? { in: old.in, out: old.out } : {}), t: brush, h: hours };
     }
     update(workerId, next);
   }
 
-  function setNightHours(workerId: string, date: string, value: string) {
-    const current = days[workerId] ?? {};
-    const old = current[date];
-    if (!old) return;
-    const n = Number(value);
-    update(workerId, { ...current, [date]: { ...old, n: Number.isFinite(n) && n > 0 ? n : undefined } });
-  }
-
   function chooseBrush(b: Brush) {
     setBrush(b);
-    setNight(false);
     if (b !== "clear") setBrushHours(String(DAY_TYPES[b].hours));
   }
 
@@ -196,17 +204,17 @@ export function TimesheetGrid({
       {anyEditable && (
         <div className="flex flex-col gap-2 rounded-card border border-ph bg-white p-3">
           <div className="flex flex-wrap gap-1.5">
-            {DAY_TYPE_KEYS.map((k) => {
+            {palette.map((k) => {
               const t = DAY_TYPES[k] as (typeof DAY_TYPES)[DayType] & { code?: string };
               return (
                 <button
                   key={k}
                   type="button"
                   onClick={() => chooseBrush(k)}
-                  aria-pressed={brush === k && !night}
+                  aria-pressed={brush === k}
                   className={cn(
                     "inline-flex min-h-9 items-center gap-2 rounded-lg border px-2 text-xs font-semibold text-navy",
-                    brush === k && !night ? "border-navy ring-2 ring-navy" : "border-line",
+                    brush === k ? "border-navy ring-2 ring-navy" : "border-line",
                   )}
                 >
                   <span className="inline-flex h-6 min-w-7 items-center justify-center rounded border border-black/15 px-1 text-[11px] font-bold" style={{ background: t.bg, color: t.fg }}>
@@ -219,26 +227,14 @@ export function TimesheetGrid({
             <button
               type="button"
               onClick={() => chooseBrush("clear")}
-              aria-pressed={brush === "clear" && !night}
-              className={cn("min-h-9 rounded-lg border px-3 text-xs font-semibold text-navy", brush === "clear" && !night ? "border-navy ring-2 ring-navy" : "border-line")}
+              aria-pressed={brush === "clear"}
+              className={cn("min-h-9 rounded-lg border px-3 text-xs font-semibold text-navy", brush === "clear" ? "border-navy ring-2 ring-navy" : "border-line")}
             >
               Арилгах
             </button>
-            {hr && (
-              <button
-                type="button"
-                onClick={() => setNight((v) => !v)}
-                aria-pressed={night}
-                className={cn("min-h-9 rounded-lg border px-3 text-xs font-semibold text-navy", night ? "border-navy bg-navy text-white" : "border-line")}
-              >
-                Шөнийн цаг оруулах
-              </button>
-            )}
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
-            {night ? (
-              <span>Шөнө ажилласан цагийг нүд бүрт бичнэ (маршрутаар).</span>
-            ) : brush === "clear" ? (
+            {brush === "clear" ? (
               <span>Нүдэн дээр дарж арилгана.</span>
             ) : (
               <>
@@ -260,6 +256,8 @@ export function TimesheetGrid({
           </div>
         </div>
       )}
+
+      {!anyEditable && legend.length > 0 && <DayLegend types={legend} />}
 
       <div className="overflow-x-auto rounded-card border border-ph bg-white">
         <table className="w-max min-w-full border-collapse text-xs tabular-nums">
@@ -289,7 +287,7 @@ export function TimesheetGrid({
               })}
               <th className="px-2 text-center" title="Нийт ажилласан цаг">Нийт</th>
               <th className="px-2 text-center" title="Илүү цаг">Илүү</th>
-              <th className="px-2 text-center" title="Шөнийн цаг">Шөнө</th>
+              <th className="px-2 text-center" title="Шөнийн цаг: маршрутын бүртгэлээс автоматаар (22:00–06:00)">Шөнө</th>
               <th className="px-2 text-center" title="Баярын өдөр ажилласан цаг">Баяр</th>
               <th className="px-2 text-center" title="Нийт тооцох хоног">Хоног</th>
               <th className="px-2 text-center" title="Фонд хоног">Фонд</th>
@@ -298,7 +296,7 @@ export function TimesheetGrid({
           <tbody>
             {rows.map((r) => {
               const rowDays = days[r.workerId] ?? {};
-              const s = summarize(rowDays, holidaySet);
+              const s = summarize(rowDays, holidaySet, r.night);
               const diff = new Set(r.diff);
               return (
                 <tr key={r.workerId} className="border-t border-ph align-middle">
@@ -351,30 +349,13 @@ export function TimesheetGrid({
                   {dates.map((d) => {
                     const day = rowDays[d];
                     const t = day ? DAY_TYPES[day.t] : null;
-                    if (night) {
-                      return (
-                        <td key={d} className="border-l border-ph p-0 text-center" style={t ? { background: t.bg } : undefined}>
-                          {day && hr ? (
-                            <input
-                              type="number"
-                              step="0.1"
-                              min="0"
-                              max="24"
-                              aria-label={`${r.name} ${d} шөнийн цаг`}
-                              value={day.n ?? ""}
-                              onChange={(e) => setNightHours(r.workerId, d, e.target.value)}
-                              className="h-9 w-9 bg-white/80 text-center text-[11px] text-navy"
-                            />
-                          ) : null}
-                        </td>
-                      );
-                    }
+                    const nightH = r.night[d];
                     return (
                       <td key={d} className="border-l border-ph p-0">
                         <button
                           type="button"
                           disabled={!r.editable}
-                          title={`${d}${t ? ` · ${t.label} · ${fmtHours(day!.h)} цаг` : ""}${day?.n ? ` · шөнө ${day.n}` : ""}${diff.has(d) ? " · ростероос өөр" : ""}`}
+                          title={`${d}${t ? ` · ${t.label} · ${fmtHours(day!.h)} цаг` : ""}${nightH ? ` · шөнө ${fmtHours(nightH)} цаг (маршрут)` : ""}${diff.has(d) ? " · ростероос өөр" : ""}`}
                           onPointerDown={(e) => {
                             if (!r.editable) return;
                             e.preventDefault();
@@ -390,7 +371,7 @@ export function TimesheetGrid({
                           style={t ? { background: t.bg, color: t.fg } : undefined}
                         >
                           {cellText(day)}
-                          {!!day?.n && <span className="absolute top-0 right-0.5 text-[8px] font-bold text-navy">☾</span>}
+                          {!!nightH && <span className="absolute top-0 right-0.5 text-[8px] font-bold text-navy">☾</span>}
                         </button>
                       </td>
                     );
@@ -412,6 +393,9 @@ export function TimesheetGrid({
         <p className="text-xs text-muted">
           <span className="mr-1 inline-block size-3 align-middle outline-2 outline-[#e09a1b]" /> Ростерын хуваариас өөр өдөр
         </p>
+      )}
+      {rows.some((r) => Object.keys(r.night).length) && (
+        <p className="text-xs text-muted">☾ Шөнийн цаг (22:00–06:00): маршрутын бүртгэлээс автоматаар бодогдоно, энд засахгүй.</p>
       )}
 
       {message && (
@@ -450,6 +434,26 @@ export function TimesheetGrid({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Өдрийн төрлийн тэмдэглэгээний тайлбар (зөвхөн өгсөн төрлүүд) */
+export function DayLegend({ types, title = "Тэмдэглэгээ" }: { types: DayType[]; title?: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-card border border-ph bg-white px-3 py-2 text-xs text-navy">
+      <span className="font-semibold text-muted">{title}:</span>
+      {types.map((k) => {
+        const t = DAY_TYPES[k] as (typeof DAY_TYPES)[DayType] & { code?: string };
+        return (
+          <span key={k} className="inline-flex items-center gap-1.5">
+            <span className="inline-flex h-5 min-w-6 items-center justify-center rounded border border-black/15 px-1 text-[10px] font-bold" style={{ background: t.bg, color: t.fg }}>
+              {t.code ?? fmtHours(t.hours)}
+            </span>
+            {t.label}
+          </span>
+        );
+      })}
     </div>
   );
 }
