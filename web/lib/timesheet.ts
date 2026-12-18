@@ -27,9 +27,10 @@ export const DAY_TYPE_KEYS = Object.keys(DAY_TYPES) as DayType[];
 
 /**
  * Нэг өдөр. h = цаг, in/out = ирсэн, явсан цаг (жолооч, хүний нөөц).
- * Шөнийн цагийг энд хадгалахгүй: маршрутын бүртгэлээс автоматаар бодно (lib/routes.ts).
+ * Шөнийн цагийг маршрутын бүртгэлээс автоматаар бодно (lib/routes.ts).
+ * n = гараар оруулсан шөнийн цаг: зөвхөн маршрутгүй ажилтанд (Worker.night_manual), бусдынхыг тооцохгүй.
  */
-export type Day = { t: DayType; h: number; in?: string; out?: string };
+export type Day = { t: DayType; h: number; n?: number; in?: string; out?: string };
 /** Огноо (2026-12-01) → өдөр. Хоосон өдөр (амралтын өдөр гэх мэт) энд байхгүй. */
 export type Days = Record<string, Day>;
 
@@ -115,7 +116,23 @@ export type Worker = {
   contract_end?: string | null;
   /** Табелийн дугаар E000427 (routes.sql). Маршрут дээр "427" гэж бичнэ. */
   tabel_no?: string | null;
+  /** Маршрутгүй ажилтан: шөнийн цагийг хүснэгтэд гараар оруулна (night_manual.sql). Ажиллаагүй бол undefined. */
+  night_manual?: boolean;
 };
+
+/** Нэг хуанлийн өдөрт шөнийн цаг (22:00–24:00 + 00:00–06:00) хамгийн ихдээ */
+export const NIGHT_MAX_PER_DAY = 8;
+
+/**
+ * Өдрийн шөнийн цаг: маршрутаас + (маршрутгүй ажилтанд) хүснэгтэд гараар оруулсан.
+ * summarize()-д дамжуулна.
+ */
+export function nightOf(days: Days, routeNight: Record<string, number> | undefined, manual: boolean | undefined): Record<string, number> {
+  if (!manual) return routeNight ?? {};
+  const out: Record<string, number> = { ...(routeNight ?? {}) };
+  for (const [date, d] of Object.entries(days)) if (d.n) out[date] = (out[date] ?? 0) + d.n;
+  return out;
+}
 
 /** Тухайн өдөр хүүхэд асрах чөлөөтэй эсэх */
 export type ContractType = "indefinite" | "fixed";
@@ -426,7 +443,7 @@ export type Summary = {
 /**
  * Сайт дээрх 11 цагийн өдөр: 8 энгийн + 3 илүү цаг. Баярын өдөр бол 8 энгийн + 3 баярын цаг (×2).
  * Энгийн цаг = нийт − илүү − шөнө − баяр (Excel-ийн AA = W − X − Y − Z), 0-ээс багагүй.
- * night = маршрутаас бодсон өдрийн шөнийн цаг (lib/routes.ts nightByWorker), тухайн хугацааных.
+ * night = өдрийн шөнийн цаг, тухайн хугацааных: nightOf() (маршрутаас, маршрутгүй ажилтанд + гараар).
  */
 export function summarize(days: Days, holidays: Set<string>, night?: Record<string, number>): Summary {
   const s: Summary = { total: 0, ot: 0, night: 0, holiday: 0, normal: 0, site: 0, travel: 0, office: 0, remote: 0, repair: 0, escort: 0, heat: 0, counted: 0 };

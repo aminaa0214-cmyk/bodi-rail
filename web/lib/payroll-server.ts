@@ -13,7 +13,7 @@ import {
   type PayslipHead,
 } from "@/lib/payroll";
 import { mergeNight } from "@/lib/routes";
-import { addDays, onChildcare, summarize, type Days, type SchedReason, type SheetStatus, type Worker } from "@/lib/timesheet";
+import { addDays, nightOf, onChildcare, summarize, type Days, type SchedReason, type SheetStatus, type Worker } from "@/lib/timesheet";
 import { fundDays, loadPeriod } from "@/lib/timesheet-server";
 
 /** Ажилтны мөрийн анхааруулга (цаг бүртгэл батлагдаагүй, цалингийн мэдээлэл алга гэх мэт) */
@@ -75,10 +75,10 @@ export async function loadPayMonth(supabase: SupabaseClient, month: string) {
     const account = accountBy.get(w.id);
     const sheets = [first.sheets.get(w.id), rest.sheets.get(w.id)];
     const days: Days = { ...(sheets[0]?.days ?? {}), ...(sheets[1]?.days ?? {}) };
-    // Шөнийн цаг: маршрутаас, сарын хоёр хагасын
-    const night = mergeNight(first.night.get(w.id), rest.night.get(w.id));
+    // Шөнийн цаг: маршрутаас (маршрутгүй ажилтанд + гараар), сарын хоёр хагасын
+    const night = nightOf(days, mergeNight(first.night.get(w.id), rest.night.get(w.id)), w.night_manual);
     const s = summarize(days, first.holidays, night);
-    const half1 = summarize(sheets[0]?.days ?? {}, first.holidays, first.night.get(w.id));
+    const half1 = summarize(sheets[0]?.days ?? {}, first.holidays, nightOf(sheets[0]?.days ?? {}, first.night.get(w.id), w.night_manual));
     const fund1 = fundDays(w, first, month);
     const fund2 = fundDays(w, rest, second);
 

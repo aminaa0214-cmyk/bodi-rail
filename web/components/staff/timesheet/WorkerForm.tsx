@@ -47,6 +47,12 @@ export function WorkerForm({
           />
         </Grid>
         <Checkbox label="Ирсэн, явсан цагийг бүртгэнэ" name="track_times" defaultChecked={worker?.track_times} hint="жолооч" />
+        <Checkbox
+          label="Шөнийн цагийг гараар оруулна"
+          name="night_manual"
+          defaultChecked={worker?.night_manual}
+          hint="маршрутгүй ч шөнө ажилладаг (чингэлэг өргөгчийн оператор). Бусдын шөнийн цаг маршрутаас автоматаар бодогдоно."
+        />
       </Panel>
 
       <Panel title="Хөдөлмөрийн гэрээ">

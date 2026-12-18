@@ -14,6 +14,7 @@ import {
   cellText,
   fillStay,
   fmtHours,
+  nightOf,
   summarize,
   usedTypes,
   weekday,
@@ -38,6 +39,8 @@ export type GridRow = {
   allowed: Record<string, DayType[]>;
   /** Маршрутаас бодсон өдрийн шөнийн цаг (засахгүй) */
   night: Record<string, number>;
+  /** Маршрутгүй ажилтан: шөнийн цагийг ажилтны хүснэгтэд (SheetDetail) гараар оруулна */
+  nightManual: boolean;
   fund: number;
   isRoster: boolean;
   /** enter горимд: илгээж болох эсэх (ноорог, буцаасан, эхлээгүй) */
@@ -120,7 +123,9 @@ export function TimesheetGrid({
       const h = Number(brushHours);
       const hours = Number.isFinite(h) && brushHours !== "" ? h : DAY_TYPES[brush].hours;
       if (old?.t === brush && old.h === hours) return;
-      next[date] = { ...(old ? { in: old.in, out: old.out } : {}), t: brush, h: hours };
+      // Гараар оруулсан шөнийн цаг: ажилласан өдөрт үлдээнэ, ажилласан цагаас хэтрэхгүй
+      const n = old?.n && hours > 0 ? Math.min(old.n, hours) : undefined;
+      next[date] = { ...(old ? { in: old.in, out: old.out } : {}), ...(n ? { n } : {}), t: brush, h: hours };
     }
     update(workerId, next);
   }
@@ -296,7 +301,8 @@ export function TimesheetGrid({
           <tbody>
             {rows.map((r) => {
               const rowDays = days[r.workerId] ?? {};
-              const s = summarize(rowDays, holidaySet, r.night);
+              const rowNight = nightOf(rowDays, r.night, r.nightManual);
+              const s = summarize(rowDays, holidaySet, rowNight);
               const diff = new Set(r.diff);
               return (
                 <tr key={r.workerId} className="border-t border-ph align-middle">
@@ -349,13 +355,13 @@ export function TimesheetGrid({
                   {dates.map((d) => {
                     const day = rowDays[d];
                     const t = day ? DAY_TYPES[day.t] : null;
-                    const nightH = r.night[d];
+                    const nightH = rowNight[d];
                     return (
                       <td key={d} className="border-l border-ph p-0">
                         <button
                           type="button"
                           disabled={!r.editable}
-                          title={`${d}${t ? ` · ${t.label} · ${fmtHours(day!.h)} цаг` : ""}${nightH ? ` · шөнө ${fmtHours(nightH)} цаг (маршрут)` : ""}${diff.has(d) ? " · ростероос өөр" : ""}`}
+                          title={`${d}${t ? ` · ${t.label} · ${fmtHours(day!.h)} цаг` : ""}${nightH ? ` · шөнө ${fmtHours(nightH)} цаг (${r.nightManual ? "гараар" : "маршрут"})` : ""}${diff.has(d) ? " · ростероос өөр" : ""}`}
                           onPointerDown={(e) => {
                             if (!r.editable) return;
                             e.preventDefault();
@@ -396,6 +402,9 @@ export function TimesheetGrid({
       )}
       {rows.some((r) => Object.keys(r.night).length) && (
         <p className="text-xs text-muted">☾ Шөнийн цаг (22:00–06:00): маршрутын бүртгэлээс автоматаар бодогдоно, энд засахгүй.</p>
+      )}
+      {rows.some((r) => r.nightManual) && (
+        <p className="text-xs text-muted">Маршрутгүй ажилтны (оператор гэх мэт) шөнийн цагийг тухайн ажилтны нэр дээр дарж, хүснэгтэд нь өдөр бүрээр бичнэ.</p>
       )}
 
       {message && (

@@ -9,6 +9,7 @@ import {
   WEEKDAYS,
   cellText,
   isPeriodStart,
+  nightOf,
   periodDates,
   periodOf,
   statusLabel,
@@ -102,8 +103,8 @@ export async function GET(request: NextRequest) {
   workers.forEach((w, idx) => {
     const r = ws.getRow(9 + idx);
     const days: Days = Object.assign({}, ...halves.map((h, i) => sheetDays(w, datas[i], h)));
-    // Шөнийн цаг: маршрутаас
-    const night = mergeNight(...datas.map((x) => x.night.get(w.id)));
+    // Шөнийн цаг: маршрутаас (маршрутгүй ажилтанд + гараар)
+    const night = nightOf(days, mergeNight(...datas.map((x) => x.night.get(w.id))), w.night_manual);
     const s = summarize(days, holidays, night);
     const fund = halves.reduce((n, h, i) => n + Number(fundDays(w, datas[i], h) || 0), 0);
     const statuses = halves.map((_, i) => statusLabel(datas[i].sheets.get(w.id))).join(" / ");
@@ -122,7 +123,7 @@ export async function GET(request: NextRequest) {
       c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: `FF${t.bg.slice(1)}` } };
       c.font = { color: { argb: `FF${t.fg.slice(1)}` } };
       c.alignment = { horizontal: "center" };
-      if (night[d]) c.note = `Шөнө: ${night[d]} цаг (маршрут)`;
+      if (night[d]) c.note = `Шөнө: ${night[d]} цаг (${w.night_manual ? "гараар" : "маршрут"})`;
     });
     [fund, fund * 8, s.total, s.ot, s.night, s.holiday, s.normal, s.site, s.travel, s.office, s.remote, s.repair, s.escort + s.heat, s.counted, statuses].forEach(
       (v, i) => (r.getCell(after + i).value = v),

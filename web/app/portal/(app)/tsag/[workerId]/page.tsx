@@ -29,8 +29,8 @@ import { allowedByDate, canEdit, canEnter, loadPeriod, sheetDays } from "@/lib/t
 
 type Props = { params: Promise<{ workerId: string }>; searchParams: Promise<{ p?: string }> };
 
-// Түүхэнд хуучин (гараар оруулдаг байсан) шөнийн цаг n байж болно
-const dayText = (d?: (Day & { n?: number }) | null) =>
+// n = гараар оруулсан шөнийн цаг (маршрутгүй ажилтан, эсвэл хуучин хүснэгт)
+const dayText = (d?: Day | null) =>
   d ? `${DAY_TYPES[d.t]?.label ?? d.t} ${d.h}ц${d.n ? `, шөнө ${d.n}` : ""}${d.in || d.out ? `, ${d.in ?? "?"}–${d.out ?? "?"}` : ""}` : "хоосон";
 
 export default async function SheetPage({ params, searchParams }: Props) {
@@ -75,6 +75,7 @@ export default async function SheetPage({ params, searchParams }: Props) {
             {ENTRY_BY[w.entry_by]}
             {w.entry_by === "instructor" && instructor ? `: ${instructor.full_name}` : ""}
           </Info>
+          <Info label="Шөнийн цаг">{w.night_manual ? "Гараар (маршрутгүй)" : "Маршрутаас автоматаар"}</Info>
         </InfoGrid>
         <Track steps={steps} current={current} stopped={sheet?.status === "returned"} />
         {!w.is_active && <p className="text-sm font-semibold text-[#c62828]">Идэвхгүй ажилтан.</p>}
@@ -89,6 +90,7 @@ export default async function SheetPage({ params, searchParams }: Props) {
         initialDays={days}
         allowed={allowedByDate(w, data, dates, has, approverOnly ? usedTypes([days]) : undefined)}
         night={data.night.get(w.id) ?? {}}
+        nightManual={!!w.night_manual}
         routesHref={portal(`/marshrut?m=${period.slice(0, 7)}&w=${w.id}`)}
         editable={canEdit(w, sheet, me, has, data.workers)}
         hr={hr}

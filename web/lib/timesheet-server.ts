@@ -130,6 +130,6 @@ export function sheetDays(w: Worker, data: PeriodData, period: string) {
 /** Хагас сарын фонд (хуваарьт) хоног. Компанийн шийдвэрээр хуваарь өөрчлөгдсөн бол тооцох хоног (sheetFund). */
 export function fundDays(w: Worker, data: PeriodData, period: string) {
   const sheet = data.sheets.get(w.id);
-  const counted = sheet?.sched_reason === "company" ? summarize(sheet.days, data.holidays, data.night.get(w.id)).counted : 0;
+  const counted = sheet?.sched_reason === "company" ? summarize(sheet.days, data.holidays).counted : 0;
   return sheetFund(sheet, counted, defaultFundDays(w, period, { holidays: data.holidays, crews: data.crews }));
 }

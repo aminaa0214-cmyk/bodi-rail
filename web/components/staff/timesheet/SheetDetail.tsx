@@ -7,9 +7,11 @@ import { cn } from "@/lib/cn";
 import {
   DAY_TYPES,
   DAY_TYPE_KEYS,
+  NIGHT_MAX_PER_DAY,
   SCHED_REASONS,
   WEEKDAYS,
   fmtHours,
+  nightOf,
   sheetFund,
   summarize,
   usedTypes,
@@ -28,7 +30,7 @@ function minutes(t?: string) {
   return h * 60 + m;
 }
 
-/** Нэг ажилтны хагас сарын хүснэгт: өдөр бүрийн төрөл, цаг, шөнийн цаг (маршрутаас), ирсэн/явсан цаг */
+/** Нэг ажилтны хагас сарын хүснэгт: өдөр бүрийн төрөл, цаг, шөнийн цаг (маршрутаас эсвэл гараар), ирсэн/явсан цаг */
 export function SheetDetail({
   period,
   workerId,
@@ -36,7 +38,8 @@ export function SheetDetail({
   holidays,
   initialDays,
   allowed,
-  night,
+  night: routeNight,
+  nightManual,
   routesHref,
   editable,
   hr,
@@ -61,6 +64,8 @@ export function SheetDetail({
   allowed: Record<string, DayType[]>;
   /** Маршрутаас бодсон өдрийн шөнийн цаг (засахгүй) */
   night: Record<string, number>;
+  /** Маршрутгүй ажилтан (Worker.night_manual): шөнийн цагийг өдөр бүрээр гараар бичнэ */
+  nightManual: boolean;
   /** Тухайн ажилтны маршрутуудын холбоос */
   routesHref: string;
   editable: boolean;
@@ -89,22 +94,35 @@ export function SheetDetail({
   const [note, setNote] = useState("");
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  const night = nightOf(days, routeNight, nightManual);
   const s = summarize(days, holidaySet, night);
   const effectiveFund = sheetFund({ fund_days: fund.trim() === "" ? null : Number(fund), sched_reason: reason || null }, s.counted, fundDefault);
   // Ростерын хуваарьаас өөр өдрүүд (ирээдүйн хоосон өдрөөс бусад)
   const rosterDiffCount = roster ? dates.filter((d) => (d <= today || days[d]) && (days[d]?.t ?? null) !== (roster[d] ?? null)).length : 0;
 
-  function setDay(date: string, patch: Partial<{ t: DayType | ""; h: string; in: string; out: string }>) {
+  function setDay(date: string, patch: Partial<{ t: DayType | ""; h: string; n: string; in: string; out: string }>) {
     setDays((prev) => {
       const next = { ...prev };
       const old = prev[date];
       if (patch.t === "") {
         delete next[date];
       } else if (patch.t) {
-        next[date] = { ...(old ?? {}), t: patch.t, h: DAY_TYPES[patch.t].hours };
+        const h = DAY_TYPES[patch.t].hours;
+        const d = { ...(old ?? {}), t: patch.t, h };
+        // Ажиллаагүй өдөрт (амралт, чөлөө) шөнийн цаг үлдэхгүй
+        if (d.n) d.n = h > 0 ? Math.min(d.n, h) : undefined;
+        if (!d.n) delete d.n;
+        next[date] = d;
       } else if (old) {
         const d = { ...old };
         if (patch.h !== undefined) d.h = Number(patch.h) || 0;
+        if (patch.n !== undefined) {
+          const n = Math.max(0, Math.min(NIGHT_MAX_PER_DAY, Number(patch.n) || 0));
+          if (n) d.n = n;
+          else delete d.n;
+        }
+        if (d.n && d.n > d.h) d.n = d.h || undefined;
+        if (!d.n) delete d.n;
         if (patch.in !== undefined) d.in = patch.in || undefined;
         if (patch.out !== undefined) d.out = patch.out || undefined;
         next[date] = d;
@@ -186,7 +204,7 @@ export function SheetDetail({
               <th className="px-3 py-2">Огноо</th>
               <th className="px-3 py-2">Төрөл</th>
               <th className="px-3 py-2">Цаг</th>
-              <th className="px-3 py-2" title="Маршрутын бүртгэлээс автоматаар (22:00–06:00)">
+              <th className="px-3 py-2" title={nightManual ? "Шөнө ажилласан цаг (22:00–06:00), гараар" : "Маршрутын бүртгэлээс автоматаар (22:00–06:00)"}>
                 Шөнө
               </th>
               {trackTimes && (
@@ -226,9 +244,29 @@ export function SheetDetail({
                   <td className="px-3 py-1.5">
                     <input type="number" step="0.1" min="0" max="24" disabled={!editable || !d} value={d ? d.h : ""} onChange={(e) => setDay(date, { h: e.target.value })} className={cn(input, "w-20")} />
                   </td>
-                  <td className="px-3 py-1.5 text-navy" title={night[date] ? "Маршрутаас" : undefined}>
-                    {night[date] ? `☾ ${fmtHours(night[date])}` : ""}
-                  </td>
+                  {nightManual ? (
+                    <td className="px-3 py-1.5">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          max={Math.min(NIGHT_MAX_PER_DAY, d?.h ?? 0)}
+                          disabled={!editable || !d || !d.h}
+                          value={d?.n ?? ""}
+                          placeholder={d?.h ? "0" : ""}
+                          onChange={(e) => setDay(date, { n: e.target.value })}
+                          className={cn(input, "w-20")}
+                          aria-label={`${date} шөнийн цаг`}
+                        />
+                        {!!routeNight[date] && <span className="text-xs text-muted" title="Маршрутаас">+ ☾ {fmtHours(routeNight[date])}</span>}
+                      </div>
+                    </td>
+                  ) : (
+                    <td className="px-3 py-1.5 text-navy" title={night[date] ? "Маршрутаас" : undefined}>
+                      {night[date] ? `☾ ${fmtHours(night[date])}` : ""}
+                    </td>
+                  )}
                   {trackTimes && (
                     <>
                       <td className="px-3 py-1.5">
@@ -266,11 +304,14 @@ export function SheetDetail({
           <div key={label as string} className="flex flex-col">
             <span className="text-xs text-muted">{label}</span>
             <b className="text-navy tabular-nums">{fmtHours(v as number)}</b>
-            {label === "Шөнийн цаг" && (
-              <a href={routesHref} className="text-[11px] text-blue-dark underline">
-                Маршрутаас
-              </a>
-            )}
+            {label === "Шөнийн цаг" &&
+              (nightManual ? (
+                <span className="text-[11px] text-muted">Гараар оруулсан</span>
+              ) : (
+                <a href={routesHref} className="text-[11px] text-blue-dark underline">
+                  Маршрутаас
+                </a>
+              ))}
           </div>
         ))}
         <label className="flex flex-col">

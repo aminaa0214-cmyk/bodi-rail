@@ -46,6 +46,7 @@ export default async function TimesheetPage({ searchParams }: Props) {
     return {
       allowed: allowedByDate(w, data, dates, has, approverOnly ? usedTypes([days]) : undefined),
       night: data.night.get(w.id) ?? {},
+      nightManual: !!w.night_manual,
       workerId: w.id,
       name: w.full_name,
       position: w.position,

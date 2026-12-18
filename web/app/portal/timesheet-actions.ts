@@ -161,26 +161,35 @@ export async function saveWorker(formData: FormData): Promise<FormResult> {
   const tabelRaw = str(formData, "tabel_no");
   const tabel = tabelNorm(tabelRaw);
   if (tabelRaw && !tabel) return { error: "Табелийн дугаарыг E000427 эсвэл 427 хэлбэрээр бичнэ үү." };
-  const full = { ...row, tabel_no: tabel };
+  const payload: Record<string, unknown> = { ...row, tabel_no: tabel, night_manual: formData.get("night_manual") === "on" };
   const dupError = (e: { code?: string; message: string }) =>
     e.code === "23505"
       ? /tabel/.test(e.message)
         ? `Табель № ${tabel} өөр ажилтанд бүртгэгдсэн байна.`
         : "Энэ нэвтрэх бүртгэл өөр ажилтантай холбогдсон байна."
       : `Хадгалж чадсангүй: ${e.message}`;
-  // tabel_no багана байхгүй (routes.sql ажиллаагүй) бол түүнгүйгээр хадгална
-  const noColumn = (e: { code?: string; message: string } | null) => !!e && (e.code === "PGRST204" || e.code === "42703") && /tabel_no/.test(e.message);
+  // Нэмэлт багана байхгүй (SQL ажиллаагүй) бол: утга нь хоосон бол түүнгүйгээр хадгална, үгүй бол аль SQL-ийг ажиллуулахыг хэлнэ
+  const OPTIONAL: Record<string, { file: string; what: string }> = {
+    tabel_no: { file: "routes.sql", what: "Табелийн дугаар" },
+    night_manual: { file: "night_manual.sql", what: "Шөнийн цагийг гараар оруулах тохиргоо" },
+  };
+  const missing = (e: { code?: string; message: string } | null) =>
+    e && (e.code === "PGRST204" || e.code === "42703") ? Object.keys(OPTIONAL).find((c) => e.message.includes(c)) : undefined;
 
   let target = id;
-  if (id) {
-    let { error } = await supabase.from("ts_workers").update(full).eq("id", id);
-    if (noColumn(error) && !tabel) ({ error } = await supabase.from("ts_workers").update(row).eq("id", id));
-    if (error) return { error: noColumn(error) ? "Табелийн дугаар хадгалахын тулд routes.sql-ийг ажиллуулна уу." : dupError(error) };
-  } else {
-    let { data, error } = await supabase.from("ts_workers").insert(full).select("id").single();
-    if (noColumn(error) && !tabel) ({ data, error } = await supabase.from("ts_workers").insert(row).select("id").single());
-    if (error || !data) return { error: error && noColumn(error) ? "Табелийн дугаар хадгалахын тулд routes.sql-ийг ажиллуулна уу." : dupError(error ?? { message: "" }) };
-    target = data.id;
+  for (;;) {
+    const res = id
+      ? await supabase.from("ts_workers").update(payload).eq("id", id).select("id").single()
+      : await supabase.from("ts_workers").insert(payload).select("id").single();
+    const col = missing(res.error);
+    if (col && col in payload) {
+      if (payload[col]) return { error: `${OPTIONAL[col].what} хадгалахын тулд ${OPTIONAL[col].file}-ийг ажиллуулна уу.` };
+      delete payload[col];
+      continue;
+    }
+    if (res.error || !res.data) return { error: dupError(res.error ?? { message: "" }) };
+    target = res.data.id;
+    break;
   }
 
   const register = optional(formData, "register_no");
