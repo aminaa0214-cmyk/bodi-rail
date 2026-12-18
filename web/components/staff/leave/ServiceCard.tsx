@@ -2,8 +2,17 @@ import { saveService, uploadNdsh } from "@/app/portal/leave-actions";
 import { FileInput, Grid, Input, Panel, Select } from "@/components/admin/fields";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { Info, InfoGrid, Notice } from "@/components/staff/ui";
-import { BASE_DAYS, CONDITIONS, currentMonths, entitlement, yearsMonths, ymLabel, type ServiceRow } from "@/lib/annual-leave";
-import { fmtDate } from "@/lib/staff";
+import {
+  BASE_DAYS,
+  CONDITIONS,
+  PRIOR_BEFORE_YEAR,
+  currentMonths,
+  entitlement,
+  serviceSourceLines,
+  yearsMonths,
+  ymLabel,
+  type ServiceRow,
+} from "@/lib/annual-leave";
 
 /**
  * Ээлжийн амралтын эрх: улсад ажилласан хугацаа (НДШ лавлагаанаас), хөдөлмөрийн нөхцөл, амрах хоног.
@@ -37,6 +46,7 @@ export function ServiceCard({
   };
   const months = currentMonths(s, active);
   const ent = months ? entitlement(s, months.total) : null;
+  const prior = Number(s.prior_months) || 0;
 
   return (
     <Panel title="Ээлжийн амралтын эрх">
@@ -56,19 +66,16 @@ export function ServiceCard({
           </Info>
           <Info label="Дараагийн шат">{ent!.next ? `${ent!.next.inMonths} сарын дараа нэмэгдэл ${ent!.next.days} өдөр болно` : "Хамгийн дээд шат"}</Info>
           <Info label="Эх сурвалж" full>
-            {s.statement_date
-              ? `НДШ лавлагаа ${fmtDate(s.statement_date)}: ${s.insured_months} сар` +
-                (months.added ? `, түүнээс хойш ${months.added} сар нэмж тооцов` : "") +
-                (s.uploaded_by_self ? " · ажилтан өөрөө оруулсан" : " · хүний нөөц оруулсан")
-              : `Хүний нөөц гараар оруулсан: ${s.insured_months} сар`}
-            {s.voluntary_months ? `\nСайн дурын даатгал ${s.voluntary_months} сар: ажилласан хугацаанд тооцоогүй.` : ""}
+            {serviceSourceLines(s, months).join("\n")}
           </Info>
         </InfoGrid>
       )}
 
       {s.history.length > 0 && (
         <details className="rounded-[10px] border border-line">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-navy">Ажилласан байгууллагууд ({s.history.length})</summary>
+          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-navy">
+            Ажилласан байгууллагууд ({s.history.length}){s.source === "manual" ? " · сүүлийн PDF лавлагаанаас" : ""}
+          </summary>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-soft text-left text-xs text-muted">
@@ -130,18 +137,59 @@ export function ServiceCard({
               defaultValue={s.base_days ?? BASE_DAYS}
               hint="Хуулиар 15. 18 нас хүрээгүй, хөгжлийн бэрхшээлтэй бол 20."
             />
-            <Input
-              label="Улсад ажилласан сар"
-              name="insured_months"
-              type="number"
-              defaultValue={s.insured_months ?? ""}
-              hint="Лавлагаа оруулахад автоматаар бөглөгдөнө. Шаардлагатай бол гараар засна."
-            />
           </Grid>
           <p className="text-xs text-muted">
             Хэвийн бус нөхцөлд нэмэгдэл амралт: 6–10 жил 5, 11–15 жил 7, 16–20 жил 9, 21–25 жил 12, 26–31 жил 15, 32-оос дээш 18 өдөр (хэвийн нөхцөлд 3, 5, 7,
             9, 11, 14).
           </p>
+
+          <div className="flex flex-col gap-1 border-t border-line pt-4">
+            <h3 className="font-bold text-navy">НДШ лавлагааны мэдээлэл: гараар оруулах</h3>
+            <p className="text-xs text-muted">
+              PDF лавлагаа оруулахад автоматаар бөглөгдөнө. PDF уншигдахгүй эсвэл цаасан лавлагаа ирүүлсэн бол баримтыг үндэслэн гараар оруулна.
+            </p>
+          </div>
+          <Grid>
+            <Input label="Шимтгэл төлсөн сар (нийт)" name="insured_months" type="number" min={0} max={900} defaultValue={s.insured_months ?? ""} />
+            <Input label="Лавлагааны огноо" name="statement_date" type="date" defaultValue={s.statement_date ?? ""} />
+            <Input
+              label="Сүүлд шимтгэл төлсөн сар"
+              name="last_ym"
+              type="month"
+              defaultValue={s.last_ym ?? ""}
+              hint="Түүнээс хойш манайд ажилласан сарыг автоматаар нэмнэ."
+            />
+            <Input
+              label="Баримт"
+              name="manual_note"
+              full
+              maxLength={500}
+              defaultValue={s.source === "manual" ? (s.manual_note ?? "") : ""}
+              placeholder="Жишээ: e-Mongolia лавлагаа №…, 2026.12.18"
+              hint="Гараар өөрчилсөн үед заавал бичнэ."
+            />
+          </Grid>
+
+          <div className="flex flex-col gap-1 border-t border-line pt-4">
+            <h3 className="font-bold text-navy">{PRIOR_BEFORE_YEAR} оноос өмнөх ажилласан хугацаа</h3>
+            <p className="text-xs text-muted">
+              НДШ-ийн цахим лавлагаанд ордоггүй. Хөдөлмөрийн дэвтэр, нийгмийн даатгалын дэвтэр зэрэг баримтаар оруулна. Улсад ажилласан хугацаанд нэмж
+              тооцогдоно.
+            </p>
+          </div>
+          <Grid>
+            <Input label="Жил" name="prior_years" type="number" min={0} max={50} defaultValue={prior ? Math.floor(prior / 12) : ""} />
+            <Input label="Сар" name="prior_months" type="number" min={0} max={11} defaultValue={prior ? prior % 12 : ""} />
+            <Input
+              label="Баримт"
+              name="prior_note"
+              full
+              maxLength={500}
+              defaultValue={s.prior_note ?? ""}
+              placeholder="Жишээ: Хөдөлмөрийн дэвтэр №…, 1984–1990 «…» үйлдвэр"
+              hint="Хугацаа оруулсан бол заавал бичнэ."
+            />
+          </Grid>
           <div>
             <SubmitButton>Хадгалах</SubmitButton>
           </div>

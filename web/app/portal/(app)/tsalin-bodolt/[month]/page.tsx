@@ -9,7 +9,8 @@ import { cn } from "@/lib/cn";
 import { LEAVE_LABELS, PAY_STATUSES, isMonth, money, monthLabel, pct, qty, unexplainedExtra, type PayResult } from "@/lib/payroll";
 import { WARNINGS, loadPayMonth, shownHead, shownResult, sumBy, type PayRow } from "@/lib/payroll-server";
 import { fmtDateTime, requireStaff, staffNames } from "@/lib/staff";
-import { GROUPS } from "@/lib/timesheet";
+import { DAY_TYPE_KEYS, GROUPS } from "@/lib/timesheet";
+import { DayLegend } from "@/components/staff/timesheet/TimesheetGrid";
 
 export const metadata = { title: "Цалин бодолт" };
 
@@ -59,6 +60,9 @@ export default async function PayMonthPage({ params, searchParams }: Props) {
           Юуны мөнгө болохыг тодруулна уу.
         </Notice>
       )}
+
+      {/* Нягтлан: бүх ажилтны цаг бүртгэлд хэрэглэгддэг тэмдэглэгээ */}
+      <DayLegend types={DAY_TYPE_KEYS} title="Цаг бүртгэлийн тэмдэглэгээ" />
 
       {/* Тохиргоо */}
       {editor && draft ? (

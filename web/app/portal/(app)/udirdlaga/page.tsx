@@ -49,6 +49,7 @@ export default async function ManagementPage() {
     s.can.chain && { label: "Батлах цаг бүртгэл", n: counts.sheets, href: portal(firstSheetPeriod ? `/tsag?p=${firstSheetPeriod}&tab=review` : "/tsag?tab=review") },
     s.can.purchases && { label: "Хянах худалдан авалт", n: counts.purchases, href: portal("/hudaldan-avalt?tab=todo") },
     s.can.hr && { label: "Амралтын өргөдөл", n: counts.leaves, href: portal("/amralt?tab=pending") },
+    s.can.hr && { label: "Чөлөөний хүсэлт", n: counts.absences, href: portal("/chuluu?tab=pending") },
     s.can.inquiries && { label: "Харилцагчийн хүсэлт", n: counts.inquiries, href: portal("/huselt") },
     s.can.hr && { label: "Шинэ анкет", n: counts.applications, href: portal("/hunii-noots/anket?status=new") },
     // Цалин бодолт цэсэнд зөвхөн нягтлангийн Санхүү хэсэгт байгаа тул захирал батлах цалингаа эндээс нээнэ

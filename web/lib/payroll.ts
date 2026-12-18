@@ -123,10 +123,9 @@ export type PayInputs = {
   planned_days?: number | null;
   /** Аванс олгох хувь (0.5 = 50%). Хоосон бол томъёогоор. */
   advance_pct?: number | null;
-  /** Цаг бүртгэлийн дүнг гараар солих (жолоочийн илүү цаг гэх мэт) */
+  /** Цаг бүртгэлийн дүнг гараар солих (жолоочийн илүү цаг гэх мэт). Шөнийн цагийг солихгүй: маршрутаас бодно. */
   regular_hours?: number | null;
   ot_hours?: number | null;
-  night_hours?: number | null;
   holiday_hours?: number | null;
   /** Зөвхөн сарын сүүлийн цалинд: ээлжийн амралт, KPI, нэмэгдэл хөлс, суутгал, тэтгэмж, ХХОАТ-ын хөнгөлөлт */
   annual_leave?: number | null;
@@ -143,7 +142,6 @@ export const INPUT_NUMBER_KEYS = [
   "advance_pct",
   "regular_hours",
   "ot_hours",
-  "night_hours",
   "holiday_hours",
   "annual_leave",
   "kpi",
@@ -321,7 +319,8 @@ export function calcPay(a: PayCalcArgs): PayResult {
   const field = fieldDays * num(s.field_rate);
   const regularHours = num(i.regular_hours, h.normal);
   const otHours = num(i.ot_hours, h.ot);
-  const nightHours = num(i.night_hours, h.night);
+  // Шөнийн цагийг гараар солихгүй: зөвхөн маршрутаас (lib/routes.ts)
+  const nightHours = num(h.night);
   const holidayHours = num(i.holiday_hours, h.holiday);
   const regular = regularHours * hourly;
   const ot = otHours * hourly * 1.5;

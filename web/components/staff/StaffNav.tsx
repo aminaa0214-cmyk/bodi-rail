@@ -15,7 +15,7 @@ export type StaffNavProps = {
   manage: boolean;
   dashboard: boolean;
   can: { hr: boolean; chain: boolean; entersOthers: boolean; purchases: boolean; inquiries: boolean; payroll: boolean; finance: boolean };
-  counts: { sheets: number; purchases: number; leaves: number; inquiries: number; applications: number; payroll: number };
+  counts: { sheets: number; purchases: number; leaves: number; absences: number; inquiries: number; applications: number; payroll: number };
   pendingTotal: number;
   myReturned: number;
 };
@@ -39,8 +39,8 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
     { href: portal("/tsalin"), label: "Цалингийн хуудас", active: (p) => under(p, "/tsalin") },
     { href: portal("/amralt?tab=mine"), label: "Ээлжийн амралт", active: (p, t) => under(p, "/amralt") && t !== "pending" && t !== "all" },
     { href: portal("/kpi"), label: "KPI", active: (p) => under(p, "/kpi") },
-    { href: portal("/chuluu"), label: "Чөлөө", active: (p) => under(p, "/chuluu") },
-    { href: portal("/marshrut"), label: "Маршрут", active: (p) => under(p, "/marshrut") },
+    { href: portal("/chuluu"), label: "Чөлөө", active: (p, t) => under(p, "/chuluu") && t !== "pending" && t !== "all" },
+    { href: portal("/marshrut"), label: "Маршрут", active: (p) => under(p, "/marshrut") && !under(p, "/marshrut/burtgel") },
     // Захиалгын дэлгэрэнгүй, шинэ захиалгын маягт /hudaldan-avalt/... дор байна
     {
       href: portal("/zahialga"),
@@ -69,7 +69,12 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
       : []),
     // Ажилтнуудын ээлжийн амралт (дараа нь чөлөө) өргөдөл: хүний нөөц шийдвэрлэнэ
     ...(can.hr
-      ? [{ href: portal("/amralt?tab=pending"), label: "Ажилтны хүсэлт", count: counts.leaves, active: (p: string, t: string) => under(p, "/amralt") && (t === "pending" || t === "all") }]
+      ? [
+          { href: portal("/amralt?tab=pending"), label: "Ажилтны хүсэлт", count: counts.leaves, active: (p: string, t: string) => under(p, "/amralt") && (t === "pending" || t === "all") },
+          { href: portal("/chuluu?tab=pending"), label: "Чөлөөний хүсэлт", count: counts.absences, active: (p: string, t: string) => under(p, "/chuluu") && (t === "pending" || t === "all") },
+          // Маршрутын бүртгэл (Excel-ийн хуудас шиг), дутуу маршрутын анхааруулга
+          { href: portal("/marshrut/burtgel"), label: "Маршрутын бүртгэл", active: (p: string) => under(p, "/marshrut/burtgel") },
+        ]
       : []),
     ...(can.inquiries
       ? [{ href: portal("/huselt"), label: "Харилцагчийн хүсэлт", count: counts.inquiries, active: (p: string) => under(p, "/huselt") }]

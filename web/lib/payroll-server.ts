@@ -12,7 +12,8 @@ import {
   type PayResult,
   type PayslipHead,
 } from "@/lib/payroll";
-import { addDays, onChildcare, summarize, type Days, type SheetStatus, type Worker } from "@/lib/timesheet";
+import { mergeNight } from "@/lib/routes";
+import { addDays, nightOf, onChildcare, summarize, type Days, type SchedReason, type SheetStatus, type Worker } from "@/lib/timesheet";
 import { fundDays, loadPeriod } from "@/lib/timesheet-server";
 
 /** Ажилтны мөрийн анхааруулга (цаг бүртгэл батлагдаагүй, цалингийн мэдээлэл алга гэх мэт) */
@@ -33,6 +34,8 @@ export type PayRow = {
   live: PayResult;
   /** Сарын хоёр хагасын хүснэгтийн төлөв */
   halves: (SheetStatus | null)[];
+  /** Хагас бүрийн хуваарь өөрчлөгдсөн шалтгаан (компанийн шийдвэр бол фонд хоног = тооцох хоног) */
+  sched: ({ reason: SchedReason; note: string | null } | null)[];
   warnings: PayWarning[];
 };
 
@@ -63,7 +66,7 @@ export async function loadPayMonth(supabase: SupabaseClient, month: string) {
   const registerBy = new Map(((priv ?? []) as { worker_id: string; register_no: string | null }[]).map((r) => [r.worker_id, r.register_no]));
 
   const rows: PayRow[] = [];
-  if (!monthRow) return { month: null, rows, holidays: first.holidays };
+  if (!monthRow) return { month: null, rows, holidays: first.holidays, routesReady: first.routesReady };
 
   for (const w of first.workers) {
     const item = itemBy.get(w.id) ?? null;
@@ -72,8 +75,10 @@ export async function loadPayMonth(supabase: SupabaseClient, month: string) {
     const account = accountBy.get(w.id);
     const sheets = [first.sheets.get(w.id), rest.sheets.get(w.id)];
     const days: Days = { ...(sheets[0]?.days ?? {}), ...(sheets[1]?.days ?? {}) };
-    const s = summarize(days, first.holidays);
-    const half1 = summarize(sheets[0]?.days ?? {}, first.holidays);
+    // Шөнийн цаг: маршрутаас (маршрутгүй ажилтанд + гараар), сарын хоёр хагасын
+    const night = nightOf(days, mergeNight(first.night.get(w.id), rest.night.get(w.id)), w.night_manual);
+    const s = summarize(days, first.holidays, night);
+    const half1 = summarize(sheets[0]?.days ?? {}, first.holidays, nightOf(sheets[0]?.days ?? {}, first.night.get(w.id), w.night_manual));
     const fund1 = fundDays(w, first, month);
     const fund2 = fundDays(w, rest, second);
 
@@ -115,11 +120,12 @@ export async function loadPayMonth(supabase: SupabaseClient, month: string) {
       },
       live,
       halves: sheets.map((x) => x?.status ?? null),
+      sched: sheets.map((x) => (x?.sched_reason ? { reason: x.sched_reason, note: x.sched_note ?? null } : null)),
       warnings,
     });
   }
 
-  return { month: monthRow, rows, holidays: first.holidays };
+  return { month: monthRow, rows, holidays: first.holidays, routesReady: first.routesReady };
 }
 
 export type PayMonthData = Awaited<ReturnType<typeof loadPayMonth>>;

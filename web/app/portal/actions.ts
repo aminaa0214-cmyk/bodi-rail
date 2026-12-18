@@ -4,9 +4,11 @@ import { portal } from "@/lib/areas";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { removeSiteImages, uploadSiteImage } from "@/lib/admin";
+import { loadLeaveHistory, loadServiceFor } from "@/lib/annual-leave";
 import { requireStaff } from "@/lib/staff";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { LeaveSegment } from "@/lib/leave";
+import { LEAVE_MODE_CHOICES, inWorkYear, payMonthOptions, type LeaveSegment } from "@/lib/leave";
+import { todayUB } from "@/lib/timesheet";
 import type { PurchaseItem, Quote } from "@/lib/purchase";
 
 export type StaffResult = { error: string } | undefined;
@@ -203,8 +205,13 @@ export async function createLeave(formData: FormData): Promise<StaffResult> {
   const segments = json<LeaveSegment[]>(formData, "segments", [])
     .map((s) => ({ from: String(s.from ?? ""), to: String(s.to ?? ""), days: Number(s.days) || 0 }))
     .filter((s) => s.from || s.to);
+  // Улсад ажилласан хугацаа бүртгэлтэй бол түүнийг бичнэ (service_manual.sql-ийн триггер мөн адил бичнэ)
+  const { months: service } = await loadServiceFor(supabase, me.user_id);
 
-  const row = {
+  // Амралтын мөнгө: зөвхөн сарын сүүлийн цалинтай, ажлын жилд 1 удаа (leave_pay.sql)
+  const payMonth = optional(formData, "pay_month");
+
+  const row: Record<string, unknown> = {
     user_id: me.user_id,
     full_name: str(formData, "full_name"),
     department: str(formData, "department"),
@@ -212,29 +219,38 @@ export async function createLeave(formData: FormData): Promise<StaffResult> {
     hired_on: str(formData, "hired_on"),
     year_from: optional(formData, "year_from"),
     year_to: optional(formData, "year_to"),
-    service_years: intOrNull(formData, "service_years"),
-    service_months: intOrNull(formData, "service_months"),
+    service_years: service ? Math.floor(service.total / 12) : intOrNull(formData, "service_years"),
+    service_months: service ? service.total % 12 : intOrNull(formData, "service_months"),
     mode,
-    segments: mode === "none" ? [] : segments,
-    total_days: mode === "none" ? 0 : segments.reduce((n, s) => n + s.days, 0),
+    segments,
+    total_days: segments.reduce((n, s) => n + s.days, 0),
     substitute: optional(formData, "substitute"),
-    pay: str(formData, "pay") || "regular",
-    pay_date: str(formData, "pay") === "regular" ? null : optional(formData, "pay_date"),
     note: optional(formData, "note"),
   };
+  if (payMonth) row.pay_month = payMonth;
 
   const missing = [
     !row.full_name && "овог, нэр",
     !row.department && "хэлтэс",
     !row.position && "албан тушаал",
     !row.hired_on && "ажилд орсон огноо",
-    !["full", "partial", "none"].includes(mode) && "амрах хэлбэр",
-    mode !== "none" && (!segments.length || segments.some((s) => !s.from || !s.to)) && "амрах огноо",
+    !(LEAVE_MODE_CHOICES as readonly string[]).includes(mode) && "амрах хэлбэр",
+    (!segments.length || segments.some((s) => !s.from || !s.to)) && "амрах огноо",
+    payMonth && !row.year_from && "амралт олгох ажлын жил",
   ].filter(Boolean);
   if (missing.length) return fail(`Дараах талбарыг бөглөнө үү: ${missing.join(", ")}.`);
   if (segments.some((s) => s.to < s.from)) return fail("Дуусах огноо эхлэх огнооноос өмнө байна. Огноог шалгана уу.");
+  if (payMonth) {
+    if (!payMonthOptions(todayUB()).some((o) => o.value === payMonth)) return fail("Амралтын мөнгө бодуулах сарыг жагсаалтаас сонгоно уу.");
+    const year = { from: String(row.year_from), to: String(row.year_to ?? "") };
+    const used = (await loadLeaveHistory(supabase, { userId: me.user_id })).find((h) => h.pay && inWorkYear(h, year));
+    if (used) return fail(`Энэ ажлын жилийн ээлжийн амралтаа ${used.label}. Амралтын мөнгийг ажлын жилд 1 удаа олгоно.`);
+  }
 
   const { data, error } = await supabase.from("leave_requests").insert(row).select("id").single();
+  if (error?.code === "23505") return fail("Энэ ажлын жилийн амралтын мөнгийг аль хэдийн хүссэн байна. Ажлын жилд 1 удаа олгоно.");
+  if (error && payMonth && error.message.includes("pay_month"))
+    return fail("Амралтын мөнгө бодуулах хэсэг хараахан идэвхжээгүй байна (leave_pay.sql). Түр \"бодуулах\" сонголтыг арилгаад илгээнэ үү.");
   if (error) return fail(`Илгээж чадсангүй: ${error.message}`);
   revalidatePath("/portal", "layout");
   redirect(portal(`/amralt/${data.id}?saved=1`));

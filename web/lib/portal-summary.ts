@@ -19,7 +19,7 @@ export const portalSummary = cache(async () => {
   const payroll = has("accountant") || hr || has("ceo");
   const none = Promise.resolve({ data: [] as never[], count: 0 });
 
-  const [unread, inquiriesAny, inquiriesOpen, purchases, sheets, leaves, applications, payReview, crew] = await Promise.all([
+  const [unread, inquiriesAny, inquiriesOpen, purchases, sheets, leaves, applications, payReview, crew, absences] = await Promise.all([
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     // RLS: зөвхөн тухайн ажилтанд эсвэл түүний үүрэгт хуваарилагдсан хүсэлт
     supabase.from("inquiries").select("id", { count: "exact", head: true }),
@@ -32,6 +32,8 @@ export const portalSummary = cache(async () => {
     has("ceo") ? supabase.from("pay_months").select("month", { count: "exact", head: true }).eq("status", "review") : none,
     // Миний цагийг нь оруулдаг бригадын ажилтан байгаа эсэх (зааварлагч)
     hr ? none : supabase.from("ts_workers").select("id, user_id, instructor_id, entry_by").eq("is_active", true),
+    // Өвчтэй, цалингүй чөлөөний хүсэлт (absence_requests.sql ажиллуулаагүй бол алдаа → 0)
+    hr ? supabase.from("absence_requests").select("id", { count: "exact", head: true }).eq("status", "pending") : none,
   ]);
   /** Бусдын цагийг оруулдаг: хүний нөөц эсвэл бригадын зааварлагч */
   const activeWorkers = (crew.data ?? []) as { id: string; user_id: string | null; instructor_id: string | null; entry_by: string }[];
@@ -59,6 +61,7 @@ export const portalSummary = cache(async () => {
     sheets: sheetCount,
     purchases: purchaseTodo.length,
     leaves: pendingLeaves.length,
+    absences: "error" in absences && absences.error ? 0 : (absences.count ?? 0),
     inquiries: inquiriesOpen.count ?? 0,
     applications: applications.count ?? 0,
     payroll: payReview.count ?? 0,
@@ -87,7 +90,7 @@ export const portalSummary = cache(async () => {
     dashboard: hr || has("ceo"),
     counts,
     /** Шийдвэр хүлээж буй нийт (цаг бүртгэлийг хүснэгтээр) */
-    pendingTotal: counts.sheets + counts.purchases + counts.leaves + counts.inquiries + counts.applications + counts.payroll,
+    pendingTotal: counts.sheets + counts.purchases + counts.leaves + counts.absences + counts.inquiries + counts.applications + counts.payroll,
     sheetTodo,
     purchaseTodo,
     pendingLeaves,

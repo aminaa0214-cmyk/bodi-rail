@@ -3,9 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { portal } from "@/lib/areas";
-import { INPUT_NUMBER_KEYS, PAY_RULES, payDefaults, defaultMonthFundDays, isMonth, type PayInputs, type PayRule } from "@/lib/payroll";
+import { alMonthLabel, buildLeavePay } from "@/lib/annual-leave";
+import { workingYear } from "@/lib/leave";
+import { INPUT_NUMBER_KEYS, PAY_RULES, payDefaults, defaultMonthFundDays, isMonth, monthEnd, type PayInputs, type PayRule } from "@/lib/payroll";
 import { loadPayAccounts, loadPayMonth } from "@/lib/payroll-server";
 import { requireHr, requireStaff } from "@/lib/staff";
+import { todayUB } from "@/lib/timesheet";
 
 /** Цалин бодолтын үйлдлүүд. Эрхийг RLS (pay_editor, цалингийн мэдээлэлд зөвхөн hr) болон pay_act функц эцэслэн шалгана. */
 
@@ -96,6 +99,68 @@ export async function savePayInputs(formData: FormData): Promise<PayActionResult
 
   const { error } = await supabase.from("pay_items").upsert({ month, worker_id, inputs, updated_at: new Date().toISOString() });
   if (error) return { error: `Хадгалж чадсангүй (сар ноорог төлөвтэй байх ёстой): ${error.message}` };
+  await recompute(supabase, month);
+  done(`/tsalin-bodolt/${month}/${worker_id}`);
+}
+
+/**
+ * Ээлжийн амралтын цалинг Excel-ийн AL_ хуудасны аргаар бодож (lib/annual-leave.ts buildLeavePay)
+ * бодолтыг pay_leave_calcs-д хадгалаад "Ээлжийн амралтын мөнгө" оролтод оруулна. Дүнг сервер дээр дахин боддог.
+ */
+export async function saveLeavePay(formData: FormData): Promise<PayActionResult> {
+  const { supabase } = await requirePayEditor();
+  const month = str(formData, "month");
+  const worker_id = str(formData, "worker_id");
+  const requestId = str(formData, "request_id");
+  const payDaysRaw = numOrNull(str(formData, "pay_days"));
+  if (!isMonth(month) || !worker_id) return { error: "Сар, ажилтан буруу байна." };
+  if (payDaysRaw == null || Number.isNaN(payDaysRaw) || payDaysRaw <= 0 || payDaysRaw > 60) return { error: "ЭА бодох хоногийг зөв бичнэ үү (1–60)." };
+
+  const data = await loadPayMonth(supabase, month);
+  if (!data.month || data.month.status !== "draft") return { error: "Зөвхөн ноорог төлөвтэй сард бодно." };
+  const row = data.rows.find((r) => r.worker.id === worker_id);
+  if (!row) return { error: "Ажилтан олдсонгүй." };
+
+  const hiredOn = row.profile?.hired_on ?? null;
+  const lp = await buildLeavePay(supabase, row.worker, month, row.live, { payDays: payDaysRaw, start: str(formData, "start") || null, hiredOn });
+  if (lp.sumDays <= 0) return { error: "Бодолтод орох саруудад ажилласан хоног алга. Цалингийн мэдээллийг шалгана уу." };
+
+  // Ажлын жил: зөвшөөрсөн өргөдлөөс, эс бөгөөс ажилд орсон өдрөөс
+  let year = hiredOn ? workingYear(hiredOn, monthEnd(month)) : { from: "", to: "" };
+  if (requestId) {
+    const { data: req } = await supabase.from("leave_requests").select("year_from, year_to").eq("id", requestId).maybeSingle();
+    if (req?.year_from) year = { from: req.year_from, to: req.year_to ?? "" };
+  }
+
+  const calc = {
+    worker_id,
+    month,
+    kind: "leave",
+    calc_date: todayUB(),
+    position: row.worker.position,
+    hired_on: hiredOn,
+    work_year_from: year.from || null,
+    work_year_to: year.to || null,
+    insured_months: lp.served?.total ?? null,
+    base_days: lp.ent?.base ?? null,
+    extra_days: lp.ent?.extra ?? null,
+    total_days: lp.ent?.total ?? null,
+    pay_days: lp.payDays,
+    months: lp.rows.map((r) => ({ label: alMonthLabel(r.month), pay: r.pay, days: r.days })),
+    sum_pay: lp.sumPay,
+    sum_days: lp.sumDays,
+    daily: Math.round(lp.daily * 100) / 100,
+    amount: lp.amount,
+    paid: lp.amount,
+    note: lp.missing.length ? `Цалингийн мэдээлэлгүй сар: ${lp.missing.map(alMonthLabel).join(", ")}` : null,
+    source: "portal",
+  };
+  const { error: calcError } = await supabase.from("pay_leave_calcs").upsert(calc, { onConflict: "worker_id,month,kind" });
+  if (calcError) return { error: `Бодолтыг хадгалж чадсангүй: ${calcError.message}` };
+
+  const inputs = { ...((row.item?.inputs ?? {}) as PayInputs), annual_leave: lp.amount };
+  const { error } = await supabase.from("pay_items").upsert({ month, worker_id, inputs, updated_at: new Date().toISOString() });
+  if (error) return { error: `Цалинд оруулж чадсангүй: ${error.message}` };
   await recompute(supabase, month);
   done(`/tsalin-bodolt/${month}/${worker_id}`);
 }

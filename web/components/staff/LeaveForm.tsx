@@ -6,20 +6,55 @@ import { Grid, Input, Panel, Textarea } from "@/components/admin/fields";
 import { control } from "@/components/forms/Field";
 import { ActionForm, SubmitButton } from "@/components/staff/ActionForm";
 import { cn } from "@/lib/cn";
-import { LEAVE_MODES, LEAVE_PAY, workdays, workingYear, type LeaveMode, type LeaveSegment } from "@/lib/leave";
+import {
+  LEAVE_MODES,
+  LEAVE_MODE_CHOICES,
+  leaveEligibility,
+  payAfterLeaveStart,
+  payMonthLabel,
+  workdays,
+  workingYear,
+  type LeaveMode,
+  type LeaveSegment,
+  type LeaveTaken,
+} from "@/lib/leave";
 import type { Staff } from "@/lib/staff";
 
 type Seg = LeaveSegment & { manual?: boolean };
 const blank = (): Seg => ({ from: "", to: "", days: 0 });
 
-export function LeaveForm({ me }: { me: Staff }) {
+/** Бүртгэлээс автоматаар авсан улсад ажилласан хугацаа (NewLeavePage-ээс) */
+export type LeaveService = { years: number; months: number; source: string[] };
+
+export function LeaveForm({
+  me,
+  service,
+  payOptions,
+  history,
+  today,
+}: {
+  me: Staff;
+  service: LeaveService | null;
+  /** Амралтын мөнгө бодуулж болох сарын сүүлийн цалингууд */
+  payOptions: { value: string; label: string }[];
+  /** Өмнө авсан, хүссэн ээлжийн амралтууд (эрх үүссэн эсэх, ажлын жилд 1 удаа) */
+  history: LeaveTaken[];
+  /** Улаанбаатарын өнөөдөр */
+  today: string;
+}) {
   const [mode, setMode] = useState<LeaveMode>("full");
   const [segments, setSegments] = useState<Seg[]>([blank()]);
   const [hired, setHired] = useState(me.hired_on ?? "");
-  const [year, setYear] = useState(() => workingYear(me.hired_on ?? ""));
-  const [pay, setPay] = useState("regular");
+  const [year, setYear] = useState(() => workingYear(me.hired_on ?? "", today));
+  const [wantPay, setWantPay] = useState(true);
+  const [payMonth, setPayMonth] = useState(payOptions[0]?.value ?? "");
 
   const total = segments.reduce((n, s) => n + (Number(s.days) || 0), 0);
+  // Эрх: анх ажилд орсноос 6 сар, дараа нь өмнөх амралтаас 6 сар; ажлын жилд 1 удаа (анхааруулга)
+  const start = segments.map((s) => s.from).filter(Boolean).sort()[0] || today;
+  const elig = leaveEligibility(hired, history, start, year);
+  const used = elig.payUsed;
+  const requestPay = wantPay && !used && !!payMonth;
 
   function update(i: number, patch: Partial<Seg>) {
     setSegments((list) =>
@@ -35,13 +70,14 @@ export function LeaveForm({ me }: { me: Staff }) {
   function changeMode(m: LeaveMode) {
     setMode(m);
     if (m === "full") setSegments((list) => list.slice(0, 1));
-    if (m !== "none" && segments.length === 0) setSegments([blank()]);
+    if (segments.length === 0) setSegments([blank()]);
   }
 
   return (
     <ActionForm action={createLeave}>
       <input type="hidden" name="mode" value={mode} />
-      <input type="hidden" name="segments" value={JSON.stringify(mode === "none" ? [] : segments.map(({ from, to, days }) => ({ from, to, days })))} />
+      <input type="hidden" name="segments" value={JSON.stringify(segments.map(({ from, to, days }) => ({ from, to, days })))} />
+      <input type="hidden" name="pay_month" value={requestPay ? payMonth : ""} />
 
       <Panel title="Ажилтны мэдээлэл">
         <Grid>
@@ -55,17 +91,35 @@ export function LeaveForm({ me }: { me: Staff }) {
             value={hired}
             onChange={(v) => {
               setHired(v);
-              setYear(workingYear(v));
+              setYear(workingYear(v, start));
             }}
           />
-          <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
-            Улсад ажилласан нийт хугацаа
-            <span className="flex gap-2">
-              <input name="service_years" type="number" min="0" max="60" inputMode="numeric" placeholder="жил" className={cn(control, "min-w-0 flex-1")} />
-              <input name="service_months" type="number" min="0" max="11" inputMode="numeric" placeholder="сар" className={cn(control, "min-w-0 flex-1")} />
-            </span>
-          </label>
+          {service ? (
+            <div className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+              Улсад ажилласан нийт хугацаа
+              <span className={cn(control, "flex items-center bg-soft text-navy tabular-nums")}>
+                {service.years} жил {service.months} сар
+              </span>
+              <span className="text-xs font-normal text-muted">Бүртгэлээс автоматаар. Буруу бол хүний нөөцөд хандана уу.</span>
+            </div>
+          ) : (
+            <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+              Улсад ажилласан нийт хугацаа
+              <span className="flex gap-2">
+                <input name="service_years" type="number" min="0" max="60" inputMode="numeric" placeholder="жил" className={cn(control, "min-w-0 flex-1")} />
+                <input name="service_months" type="number" min="0" max="11" inputMode="numeric" placeholder="сар" className={cn(control, "min-w-0 flex-1")} />
+              </span>
+            </label>
+          )}
         </Grid>
+        {service ? (
+          <p className="text-xs whitespace-pre-line text-muted">{service.source.join("\n")}</p>
+        ) : (
+          <p className="text-sm text-muted">
+            Улсад ажилласан хугацаа бүртгэгдээгүй байна. «Миний ээлжийн амралт» хэсэгт НДШ төлөлтийн лавлагаагаа оруулбал дараагийн өргөдөлд автоматаар
+            бөглөгдөнө.
+          </p>
+        )}
       </Panel>
 
       <Panel title="Амралт олгох ажлын жил">
@@ -78,7 +132,7 @@ export function LeaveForm({ me }: { me: Staff }) {
 
       <Panel title="Амрах хэлбэр">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-3">
-          {(Object.keys(LEAVE_MODES) as LeaveMode[]).map((key) => (
+          {LEAVE_MODE_CHOICES.map((key) => (
             <label key={key} className={cn("flex cursor-pointer items-start gap-3 rounded-[14px] border border-line p-4", mode === key && "border-blue bg-sky")}>
               <input type="radio" checked={mode === key} onChange={() => changeMode(key)} className="mt-1 size-[18px] accent-blue" />
               <span className="flex flex-col">
@@ -89,8 +143,7 @@ export function LeaveForm({ me }: { me: Staff }) {
           ))}
         </div>
 
-        {mode !== "none" && (
-          <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
             {segments.map((s, i) => (
               <div key={i} className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_110px_44px] md:items-end">
                 <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -142,24 +195,53 @@ export function LeaveForm({ me }: { me: Staff }) {
             <p className="text-sm text-muted">
               Даваа–Баасан гаргийг, тогтмол баярын өдрүүдийг хасаж тоолно. Цагаан сар зэрэг жил бүр өөрчлөгддөг баярыг өөрөө засна уу.
             </p>
-          </div>
+            {elig.warnings.map((w) => (
+              <p key={w} className="rounded-[10px] bg-[#fff4e0] px-4 py-3 text-sm font-semibold text-[#9a5b00]">
+                {w}
+              </p>
+            ))}
+        </div>
+      </Panel>
+
+      <Panel title="Ээлжийн амралтын мөнгө">
+        <p className="text-sm text-muted">
+          Амралтын мөнгийг зөвхөн сарын сүүлийн цалинтай хамт бодно. Ажлын жилд 1 удаа, бүтнээр олгоно (хэсэгчлэн амарсан ч нэг удаа).
+        </p>
+        {used ? (
+          <p className="rounded-[10px] bg-soft px-4 py-3 text-sm text-navy">
+            Энэ ажлын жилийн ээлжийн амралтаа {used.label}. Амралтын мөнгийг ажлын жилд 1 удаа олгох тул дахин бодуулах боломжгүй.
+          </p>
+        ) : (
+          <>
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] font-semibold">
+              <input type="checkbox" checked={wantPay} onChange={(e) => setWantPay(e.target.checked)} className="size-[18px] accent-blue" />
+              Ээлжийн амралтын мөнгө бодуулах
+            </label>
+            {wantPay && (
+              <label className="flex max-w-md min-w-0 flex-col gap-2 text-sm font-semibold">
+                Аль сарын сүүлийн цалинтай бодуулах
+                <select value={payMonth} onChange={(e) => setPayMonth(e.target.value)} className={control}>
+                  {payOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {requestPay && payAfterLeaveStart(payMonth, segments) && (
+              <p className="rounded-[10px] bg-[#fff4e0] px-4 py-3 text-sm font-semibold text-[#9a5b00]">
+                Амралт {payMonth.slice(0, 4)} оны {Number(payMonth.slice(5, 7))}-р сард эсвэл түүнээс өмнө эхэлж байна. «{payMonthLabel(payMonth)}» амралт
+                эхэлсний дараа олгогдоно. Журмаар (А/191, 3.1) амралтын цалинг амралт эдлэхээс өмнө олгоно: өмнөх сарын цалинг сонгоно уу.
+              </p>
+            )}
+          </>
         )}
       </Panel>
 
       <Panel title="Нэмэлт мэдээлэл">
         <Grid>
           <Input label="Орлон ажиллах ажилтан" name="substitute" full placeholder="Нэр, албан тушаал" />
-          <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
-            Амралтын мөнгө
-            <select name="pay" value={pay} onChange={(e) => setPay(e.target.value)} className={control}>
-              {Object.entries(LEAVE_PAY).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {pay !== "regular" && <Input label="Аль өдрийн цалин / огноо" name="pay_date" type="date" />}
           <Textarea label="Тусгай тэмдэглэл" name="note" rows={3} />
         </Grid>
       </Panel>

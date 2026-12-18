@@ -25,7 +25,11 @@ export const DAY_TYPES = {
 export type DayType = keyof typeof DAY_TYPES;
 export const DAY_TYPE_KEYS = Object.keys(DAY_TYPES) as DayType[];
 
-/** Нэг өдөр. h = цаг, n = шөнийн цаг (хүний нөөц), in/out = ирсэн, явсан цаг (жолооч, хүний нөөц) */
+/**
+ * Нэг өдөр. h = цаг, in/out = ирсэн, явсан цаг (жолооч, хүний нөөц).
+ * Шөнийн цагийг маршрутын бүртгэлээс автоматаар бодно (lib/routes.ts).
+ * n = гараар оруулсан шөнийн цаг: зөвхөн маршрутгүй ажилтанд (Worker.night_manual), бусдынхыг тооцохгүй.
+ */
 export type Day = { t: DayType; h: number; n?: number; in?: string; out?: string };
 /** Огноо (2026-12-01) → өдөр. Хоосон өдөр (амралтын өдөр гэх мэт) энд байхгүй. */
 export type Days = Record<string, Day>;
@@ -110,7 +114,25 @@ export type Worker = {
   contract_type?: ContractType;
   contract_start?: string | null;
   contract_end?: string | null;
+  /** Табелийн дугаар E000427 (routes.sql). Маршрут дээр "427" гэж бичнэ. */
+  tabel_no?: string | null;
+  /** Маршрутгүй ажилтан: шөнийн цагийг хүснэгтэд гараар оруулна (night_manual.sql). Ажиллаагүй бол undefined. */
+  night_manual?: boolean;
 };
+
+/** Нэг хуанлийн өдөрт шөнийн цаг (22:00–24:00 + 00:00–06:00) хамгийн ихдээ */
+export const NIGHT_MAX_PER_DAY = 8;
+
+/**
+ * Өдрийн шөнийн цаг: маршрутаас + (маршрутгүй ажилтанд) хүснэгтэд гараар оруулсан.
+ * summarize()-д дамжуулна.
+ */
+export function nightOf(days: Days, routeNight: Record<string, number> | undefined, manual: boolean | undefined): Record<string, number> {
+  if (!manual) return routeNight ?? {};
+  const out: Record<string, number> = { ...(routeNight ?? {}) };
+  for (const [date, d] of Object.entries(days)) if (d.n) out[date] = (out[date] ?? 0) + d.n;
+  return out;
+}
 
 /** Тухайн өдөр хүүхэд асрах чөлөөтэй эсэх */
 export type ContractType = "indefinite" | "fixed";
@@ -153,6 +175,9 @@ export type Sheet = {
   period_start: string;
   days: Days;
   fund_days: number | null;
+  /** Хуваарь өөрчлөгдсөн шалтгаан (schedule_change.sql). Ажиллаагүй бол undefined. */
+  sched_reason?: SchedReason | null;
+  sched_note?: string | null;
   status: SheetStatus;
   chain: ChainRole[];
   /** chain-ий хэд дэх шат (1-ээс). review үед л утгатай. */
@@ -162,6 +187,31 @@ export type Sheet = {
   approved_at: string | null;
   updated_at: string;
 };
+
+/**
+ * Батлагдсан хуваарь (ростер) өөрчлөгдсөн шалтгаан. Хүний нөөц хагас сарын хүснэгт дээр тэмдэглэнэ.
+ * company: эрт буулгасан, сунгасан зэрэг компанийн шийдвэр → фонд (хуваарьт) хоног = тооцох хоног, нэмэгдэл бүтэн.
+ * employee: ажилтны хүсэлт, шалтгаан → фонд хоног ростерын хуваарь хэвээр, нэмэгдэл хувь тэнцүүлэн буурна.
+ */
+export const SCHED_REASONS = {
+  company: { label: "Компанийн шийдвэр", hint: "Фонд хоног = тооцох хоног. Нэмэгдэл, аванс бүтэн бодогдоно." },
+  employee: { label: "Ажилтны хүсэлт, шалтгаан", hint: "Фонд хоног ростерын хуваарь хэвээр. Нэмэгдэл ажилласан хоногт хувь тэнцүүлэн буурна." },
+} as const;
+export type SchedReason = keyof typeof SCHED_REASONS;
+export const isSchedReason = (v: unknown): v is SchedReason => typeof v === "string" && v in SCHED_REASONS;
+
+/**
+ * Хагас сарын фонд (хуваарьт) хоног: компанийн шийдвэрээр хуваарь өөрчлөгдсөн бол тооцох хоног,
+ * эс бөгөөс хүний нөөцийн оруулсан утга, хоосон бол ростер/ажлын өдрөөр (defaultFundDays).
+ */
+export function sheetFund(
+  sheet: Pick<Sheet, "fund_days" | "sched_reason"> | null | undefined,
+  counted: number,
+  fallback: number,
+) {
+  if (sheet?.sched_reason === "company") return counted;
+  return sheet?.fund_days ?? fallback;
+}
 
 export type SheetEvent = {
   id: number;
@@ -278,14 +328,59 @@ export function fillStay(dates: string[], arrive: string | null, leave: string |
   return out;
 }
 
-const keepHr = (d?: Day) => (d ? { n: d.n, in: d.in, out: d.out } : {});
+const keepHr = (d?: Day) => (d ? { in: d.in, out: d.out } : {});
 
 // ---------- Урьдчилан бөглөх ----------
 
-export type ApprovedLeave = { from: string; to: string };
+/** Батлагдсан ээлжийн амралт (al), өвчтэй (sl), цалингүй чөлөө (ul)-ний хугацаа. kind байхгүй бол al. */
+export type ApprovedLeave = { from: string; to: string; kind?: RequestDayType };
+
+// ---------- Сонгож болох өдрийн төрөл ----------
+
+/** Ростерын ажилтан: аялал, сайт; УБТЗ дагасан, 1002 халаасан цагийг зааварлагч оруулж хүний нөөц маршрутаар хянана */
+export const ROSTER_TYPES: DayType[] = ["travel", "site", "escort", "heat"];
+/** Оффис, гэрээт болон бусад ажилтан */
+export const OFFICE_TYPES: DayType[] = ["office", "remote"];
+/** Зөвхөн батлагдсан хүсэлтийн өдрүүдэд: AL = ээлжийн амралтын өргөдөл, SL/UL = чөлөөний хүсэлт */
+export const REQUEST_TYPES = ["al", "sl", "ul"] as const;
+export type RequestDayType = (typeof REQUEST_TYPES)[number];
 
 /**
- * Хүснэгт үүсээгүй үед ажилтны загвараар урьдчилан бөглөнө. Батлагдсан ээлжийн амралтыг AL болгоно.
+ * Тухайн ажилтны тухайн өдөрт сонгож болох төрлүүд:
+ *  - ростерын ажилтан ROSTER_TYPES, бусад OFFICE_TYPES;
+ *  - засвар үйлчилгээ: зөвхөн Зүтгүүрийн засварын инженер (repairer) оруулна;
+ *  - AL/SL/UL: тухайн өдрийг хамарсан батлагдсан хүсэлттэй бол; PL: хүүхэд асрах чөлөөний өдөр.
+ * Ростерын амралтыг ростер, "Ирсэн/явсан" автоматаар бөглөнө (сонголтод гарахгүй).
+ */
+export function allowedTypes(
+  w: Pick<Worker, "schedule" | "childcare_from" | "childcare_until">,
+  date: string,
+  ctx: { repairer: boolean; absences: ApprovedLeave[] },
+): DayType[] {
+  const out: DayType[] = [...(w.schedule === "roster" ? ROSTER_TYPES : OFFICE_TYPES)];
+  if (ctx.repairer) out.push("repair");
+  for (const k of REQUEST_TYPES) if (ctx.absences.some((a) => (a.kind ?? "al") === k && date >= a.from && date <= a.to)) out.push(k);
+  if (onChildcare(w, date)) out.push("pl");
+  return out;
+}
+
+/** Хадгалахад зөвшөөрөгдөх эсэх: дээрхээс гадна ростерын ажилтанд ростерын амралт (автоматаар бөглөгддөг) */
+export const typeAllowedToSave = (
+  w: Pick<Worker, "schedule" | "childcare_from" | "childcare_until">,
+  date: string,
+  t: DayType,
+  ctx: { repairer: boolean; absences: ApprovedLeave[] },
+) => (t === "rest" && w.schedule === "roster") || allowedTypes(w, date, ctx).includes(t);
+
+/** Өдрүүдэд хэрэглэсэн төрлүүд (DAY_TYPE_KEYS-ийн дарааллаар): тайлбарт */
+export function usedTypes(list: Days[]) {
+  const used = new Set<DayType>();
+  for (const days of list) for (const d of Object.values(days)) used.add(d.t);
+  return DAY_TYPE_KEYS.filter((k) => used.has(k));
+}
+
+/**
+ * Хүснэгт үүсээгүй үед ажилтны загвараар урьдчилан бөглөнө. Батлагдсан ээлжийн амралт, чөлөөг AL/SL/UL болгоно.
  * Зөвхөн өнөөдрийг хүртэлх (Улаанбаатарын цагаар) өдрүүдийг бөглөнө, ирээдүйн өдрүүд хоосон үлдэнэ.
  */
 export function prefill(
@@ -306,7 +401,7 @@ export function prefill(
   }
   for (const l of ctx.leaves ?? []) {
     for (const d of Object.keys(days)) {
-      if (d >= l.from && d <= l.to && days[d].t !== "rest") days[d] = { t: "al", h: 0 };
+      if (d >= l.from && d <= l.to && days[d].t !== "rest") days[d] = { t: l.kind ?? "al", h: 0 };
     }
   }
   // Хүүхэд асрах чөлөөтэй ажлын өдрүүд PL
@@ -347,13 +442,14 @@ export type Summary = {
 
 /**
  * Сайт дээрх 11 цагийн өдөр: 8 энгийн + 3 илүү цаг. Баярын өдөр бол 8 энгийн + 3 баярын цаг (×2).
- * Энгийн цаг = нийт − илүү − шөнө − баяр (Excel-ийн AA = W − X − Y − Z).
+ * Энгийн цаг = нийт − илүү − шөнө − баяр (Excel-ийн AA = W − X − Y − Z), 0-ээс багагүй.
+ * night = өдрийн шөнийн цаг, тухайн хугацааных: nightOf() (маршрутаас, маршрутгүй ажилтанд + гараар).
  */
-export function summarize(days: Days, holidays: Set<string>): Summary {
+export function summarize(days: Days, holidays: Set<string>, night?: Record<string, number>): Summary {
   const s: Summary = { total: 0, ot: 0, night: 0, holiday: 0, normal: 0, site: 0, travel: 0, office: 0, remote: 0, repair: 0, escort: 0, heat: 0, counted: 0 };
+  for (const h of Object.values(night ?? {})) s.night += h || 0;
   for (const [date, d] of Object.entries(days)) {
     s.total += d.h || 0;
-    s.night += d.n || 0;
     if (d.t === "site") {
       if (holidays.has(date)) s.holiday += 3;
       else s.ot += 3;
@@ -361,7 +457,7 @@ export function summarize(days: Days, holidays: Set<string>): Summary {
     if (d.t in s) (s as Record<string, number>)[d.t] += 1;
   }
   s.counted = s.site + s.travel + s.office + s.remote + s.repair + s.escort + s.heat;
-  s.normal = s.total - s.ot - s.night - s.holiday;
+  s.normal = Math.max(0, s.total - s.ot - s.night - s.holiday);
   for (const k of Object.keys(s) as (keyof Summary)[]) s[k] = Math.round(s[k] * 100) / 100;
   return s;
 }
