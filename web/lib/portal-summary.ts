@@ -1,5 +1,6 @@
 import { cache } from "react";
 import type { LeaveRow } from "@/lib/leave";
+import { isBrigadePosition } from "@/lib/org";
 import { waitingOn, type PurchaseRow } from "@/lib/purchase";
 import { firstName, requireStaff } from "@/lib/staff";
 import { CHAIN_LABELS, currentRole, type ChainRole, type Sheet } from "@/lib/timesheet";
@@ -88,6 +89,8 @@ export const portalSummary = cache(async () => {
     },
     /** Дашбоард хэсэг (компанийн хэмжээний тоо баримт): зөвхөн захирал, хүний нөөц */
     dashboard: hr || has("ceo"),
+    /** Бригадын ажилтан: Миний → Маршрут харагдана. Бусад нь (хүний нөөц, захирал, нягтлан) маршрутын бүртгэлийг Удирдах/Санхүүгээс. */
+    brigade: isBrigadePosition(me.position),
     counts,
     /** Шийдвэр хүлээж буй нийт (цаг бүртгэлийг хүснэгтээр) */
     pendingTotal: counts.sheets + counts.purchases + counts.leaves + counts.absences + counts.inquiries + counts.applications + counts.payroll,

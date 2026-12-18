@@ -14,6 +14,10 @@ const under = (path: string, sub: string) => path === portal(sub) || path.starts
 export type StaffNavProps = {
   manage: boolean;
   dashboard: boolean;
+  /** Бригадын ажилтан (машинч, туслах, зааварлагч): Миний → Маршрут */
+  brigade: boolean;
+  /** Гүйцэтгэх захирал: Удирдах → Маршрутын бүртгэл (харах) */
+  ceo: boolean;
   can: { hr: boolean; chain: boolean; entersOthers: boolean; purchases: boolean; inquiries: boolean; payroll: boolean; finance: boolean };
   counts: { sheets: number; purchases: number; leaves: number; absences: number; inquiries: number; applications: number; payroll: number };
   pendingTotal: number;
@@ -28,7 +32,9 @@ export type StaffNavProps = {
  * 4) Санхүү — цалин бодолт (зөвхөн Ерөнхий нягтлан бодогч);
  * 5) Дашбоард — компанийн хэмжээний тоо баримт (захирал, хүний нөөц).
  */
-export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myReturned }: StaffNavProps) {
+export function StaffNav({ manage, dashboard, brigade, ceo, can, counts, pendingTotal, myReturned }: StaffNavProps) {
+  /** Маршрутын бүртгэл (Excel-ийн хуудас шиг), дутуу маршрутын анхааруулга. Хүний нөөц эндээс засна. */
+  const routeSheet: Item = { href: portal("/marshrut/burtgel"), label: "Маршрутын бүртгэл", active: (p) => under(p, "/marshrut/burtgel") };
   const pathname = usePathname();
   const tab = useSearchParams().get("tab") ?? "";
 
@@ -40,7 +46,8 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
     { href: portal("/amralt?tab=mine"), label: "Ээлжийн амралт", active: (p, t) => under(p, "/amralt") && t !== "pending" && t !== "all" },
     { href: portal("/kpi"), label: "KPI", active: (p) => under(p, "/kpi") },
     { href: portal("/chuluu"), label: "Чөлөө", active: (p, t) => under(p, "/chuluu") && t !== "pending" && t !== "all" },
-    { href: portal("/marshrut"), label: "Маршрут", active: (p) => under(p, "/marshrut") && !under(p, "/marshrut/burtgel") },
+    // Зөвхөн бригадын ажилтанд (маршрутаа бүртгэх, харах)
+    ...(brigade ? [{ href: portal("/marshrut"), label: "Маршрут", active: (p: string) => under(p, "/marshrut") && !under(p, "/marshrut/burtgel") }] : []),
     // Захиалгын дэлгэрэнгүй, шинэ захиалгын маягт /hudaldan-avalt/... дор байна
     {
       href: portal("/zahialga"),
@@ -72,10 +79,9 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
       ? [
           { href: portal("/amralt?tab=pending"), label: "Ажилтны хүсэлт", count: counts.leaves, active: (p: string, t: string) => under(p, "/amralt") && (t === "pending" || t === "all") },
           { href: portal("/chuluu?tab=pending"), label: "Чөлөөний хүсэлт", count: counts.absences, active: (p: string, t: string) => under(p, "/chuluu") && (t === "pending" || t === "all") },
-          // Маршрутын бүртгэл (Excel-ийн хуудас шиг), дутуу маршрутын анхааруулга
-          { href: portal("/marshrut/burtgel"), label: "Маршрутын бүртгэл", active: (p: string) => under(p, "/marshrut/burtgel") },
         ]
       : []),
+    ...(can.hr || ceo ? [routeSheet] : []),
     ...(can.inquiries
       ? [{ href: portal("/huselt"), label: "Харилцагчийн хүсэлт", count: counts.inquiries, active: (p: string) => under(p, "/huselt") }]
       : []),
@@ -89,7 +95,11 @@ export function StaffNav({ manage, dashboard, can, counts, pendingTotal, myRetur
     { href: portal("/hunii-noots/anket"), label: "Анкетын сан", count: counts.applications, active: (p) => under(p, "/hunii-noots/anket") },
   ];
 
-  const finance: Item[] = [{ href: portal("/tsalin-bodolt"), label: "Цалин бодолт", count: counts.payroll, active: (p) => under(p, "/tsalin-bodolt") }];
+  const finance: Item[] = [
+    { href: portal("/tsalin-bodolt"), label: "Цалин бодолт", count: counts.payroll, active: (p) => under(p, "/tsalin-bodolt") },
+    // Нягтлан (хүний нөөцгүй бол): маршрутын бүртгэлийг эндээс харна
+    ...(can.hr ? [] : [routeSheet]),
+  ];
 
   const reports: Item[] = [{ href: portal("/dashboard/hunii-noots"), label: "Хүний нөөц", active: (p) => under(p, "/dashboard/hunii-noots") }];
 

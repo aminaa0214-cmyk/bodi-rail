@@ -88,6 +88,12 @@ export type Dept = {
 };
 export type Org = { top: Map<string, OrgPerson[]>; depts: Record<DeptKey, Dept>; unassigned: OrgPerson[]; total: number };
 
+/** Бригадын ажилтан (машинч, туслах машинч, зааварлагч): маршрутад бичигддэг */
+export const isBrigadePosition = (position: string | null | undefined) => {
+  const pos = position?.trim() ?? "";
+  return pos === INSTRUCTOR || BRIGADE_POSITIONS.includes(pos);
+};
+
 /** Гүйцэтгэх захирал, Ерөнхий инженер: хэлтэст хамаарахгүй */
 export const MANAGEMENT = "Удирдлага";
 
